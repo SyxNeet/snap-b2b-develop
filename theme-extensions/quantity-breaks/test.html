@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quantity Breaks Table Test</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <link rel="stylesheet" href="../extensions/theme-extension/assets/quantity-break.css">
+</head>
+<body>
+    <div style="padding: 20px; max-width: 800px; margin: 0 auto;">
+        <h1>Quantity Breaks Table Test</h1>
+        <p><small>All Tailwind classes now use the 'qb-' prefix to avoid conflicts. Table has proper borders, border radius, fixed 14px font size, and center-aligned content.</small></p>
+        
+        <!-- Container for React component -->
+        <div id="quantity-breaks-container" class="quantity-breaks-container">
+            <!-- React component will be rendered here -->
+        </div>
+    </div>
+
+    <script>
+        // Mock global data
+        window.sb2bGlData = {
+            shop: {
+                money_format: '{{amount}}',
+                money_with_currency_format: '{{amount}} USD',
+                permanent_domain: 'test-shop.myshopify.com'
+            },
+            localization: {
+                market: {
+                    id: 1,
+                    handle: 'us'
+                },
+                country: {
+                    iso_code: 'US'
+                }
+            },
+            request: {
+                design_mode: false,
+                page_type: 'product'
+            },
+            settings: {},
+            storefront_access_token: 'test-token',
+            pricing_settings: [],
+            hide_price_setting: {},
+            enableCopyright: true,
+            customSetting: {}
+        };
+    </script>
+    
+    <script src="../extensions/theme-extension/assets/quantity-breaks-react.js"></script>
+</body>
+</html>

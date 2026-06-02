@@ -1,0 +1,31 @@
+export interface IMerchant {
+  id: number;
+  shop: string;
+  email: string;
+  name: string;
+  shopOwner: string;
+  phoneNumber?: any;
+  country: string;
+  timezone: string;
+  currency: string;
+  isInstall: boolean;
+  installAt: string;
+  uninstallAt: string;
+  reinstallAt: string;
+  subscriptionPlan: string;
+  shopifyPlan: string;
+  approveCharge: boolean;
+  crispEmails: any[];
+  storefrontAccessToken: string;
+  klaviyoApiKey?: any;
+  enableCopyright: boolean;
+  isReview: boolean;
+  emailCount: number;
+  emailCountResetDate: string;
+  createdAt: string;
+  updatedAt: string;
+  cartTransformId?: any;
+  hasCustomization: boolean;
+  hasDowngradeYearly?: boolean;
+  hasPricingInstalled: boolean;
+}

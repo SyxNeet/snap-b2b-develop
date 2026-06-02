@@ -1,0 +1,279 @@
+/* =======HELPER======== */
+
+/* ====FLEXBOX CONTAINER==== 
+   ====DISPLAY==== */
+
+.d-block {
+  display: block;
+}
+
+.d-flex {
+  display: flex;
+}
+
+.d-grid {
+  display: grid;
+}
+
+.d-inline-block {
+  display: inline-block;
+}
+
+.d-inline-flex {
+  display: inline-flex;
+}
+
+.d-none {
+  display: none;
+}
+
+/* ====FLEX-DIRECTION==== */
+
+.f-direction-col {
+  flex-direction: column;
+}
+
+.f-direction-row {
+  flex-direction: row;
+}
+
+/* ====FLEX-WRAP==== */
+
+.f-wrap {
+  flex-wrap: wrap;
+}
+
+.f-nowrap {
+  flex-wrap: nowrap;
+}
+
+.whitespace-nowrap {
+  white-space: nowrap;
+}
+
+/* ====JUSTIFY-CONTENT==== */
+
+.jc-start {
+  justify-content: start;
+}
+
+.jc-end {
+  justify-content: end;
+}
+
+.jc-center {
+  justify-content: center;
+}
+
+.jc-space-between {
+  justify-content: space-between;
+}
+
+.jc-space-around {
+  justify-content: space-around;
+}
+
+.jc-space-evenly {
+  justify-content: space-evenly;
+}
+
+/* ====ALIGN-ITEM===== */
+
+.alt-start {
+  align-items: flex-start;
+}
+
+.alt-center {
+  align-items: center;
+}
+
+.alt-end {
+  align-items: flex-end;
+}
+
+/* ====ALIGN-CONTENT===== */
+
+.alc-start {
+  align-content: flex-start;
+}
+
+.alc-end {
+  align-content: flex-end;
+}
+
+.alc-center {
+  align-content: center;
+}
+
+.alc-space-between {
+  align-content: space-between;
+}
+
+.alc-space-around {
+  align-content: space-around;
+}
+
+/* ====FLEXBOX ITEM==== 
+     ====ALIGN-SELF==== */
+
+.als-start {
+  align-self: self-start;
+}
+
+.als-end {
+  align-self: self-end;
+}
+
+/* ====GRID==== 
+     ===JUSTIFY-ITEM===*/
+
+.jfi-start {
+  justify-items: start;
+}
+
+.jfi-end {
+  justify-items: end;
+}
+
+.jfi-center {
+  justify-items: center;
+}
+
+/* ====POSITION==== */
+
+.p-relative {
+  position: relative;
+}
+
+.p-absolute {
+  position: absolute;
+}
+
+.p-sticky {
+  position: sticky;
+}
+
+/* ====TEXT ALIGN==== */
+
+.t-align-left {
+  text-align: left;
+}
+
+.t-align-center {
+  text-align: center;
+}
+
+.t-align-right {
+  text-align: right;
+}
+
+/* ====WORD-WRAP==== */
+
+.w-break-word {
+  word-wrap: break-word;
+}
+
+/* ====BACKGROUND-IMAGES==== */
+
+.bg-images {
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: center;
+}
+
+.bg-none {
+  background: none;
+}
+
+/* ====OVER-FLOW==== */
+
+.o-hidden {
+  overflow: hidden;
+}
+
+.o-visible {
+  overflow: visible;
+}
+
+.o-scroll {
+  overflow: scroll;
+}
+
+.o-auto {
+  overflow: auto;
+}
+
+.text-ellipsis {
+  text-overflow: ellipsis;
+}
+
+/* ====CURSOR:POINTER==== */
+
+.c-pointer {
+  cursor: pointer;
+}
+
+/* ====BORDER==== */
+
+.b-none {
+  border: none;
+}
+
+.b-collapse {
+  border-collapse: collapse;
+}
+
+.b-separate {
+  border-collapse: separate;
+}
+
+/* ====OUTLINE:NONE==== */
+
+.ol-none {
+  outline: none;
+}
+
+/* ====Z-INDEX==== */
+
+.z-index-10 {
+  z-index: 10;
+}
+
+.z-index-20 {
+  z-index: 20;
+}
+
+.z-index-30 {
+  z-index: 30;
+}
+
+/* ====WIDTH - HEIGHT==== */
+
+.w-fit {
+  width: fit-content;
+}
+
+.w-100 {
+  width: 100%;
+}
+
+.max-w-100 {
+  width: 100%;
+}
+
+.h-100 {
+  height: 100%;
+}
+
+/* ====OBJECT IMG==== */
+.object-cover {
+  object-fit: cover;
+}
+
+.object-center {
+  object-position: center;
+}
+
+.float-clear-both {
+  clear: both;
+}

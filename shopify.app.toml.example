@@ -1,0 +1,42 @@
+# Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
+client_id = "203a2744617051aa3846333795a7985d"
+application_url = "https://contracting-belly-fact-approach.trycloudflare.com"
+embedded = true
+name = "SnapB2B"
+handle = "snapb2b"
+
+[webhooks]
+api_version = "2025-01"
+
+[[webhooks.subscriptions]]
+topics = ["app/uninstalled", "orders/create", "shop/update"]
+compliance_topics = [
+  "customers/redact",
+  "customers/data_request",
+  "shop/redact",
+]
+uri = "/webhooks"
+
+[access_scopes]
+# Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
+scopes = "read_content,read_customers,read_markets,read_orders,read_products,read_themes,unauthenticated_read_customers,unauthenticated_read_product_inventory,unauthenticated_read_product_listings,unauthenticated_write_customers,write_cart_transforms,write_content,write_customers,write_draft_orders,write_discounts,write_orders,write_themes"
+
+[auth]
+redirect_urls = [
+  "https://contracting-belly-fact-approach.trycloudflare.com/auth/callback",
+  "https://contracting-belly-fact-approach.trycloudflare.com/auth/shopify/callback",
+  "https://contracting-belly-fact-approach.trycloudflare.com/api/auth/callback",
+]
+
+[app_proxy]
+url = "https://contracting-belly-fact-approach.trycloudflare.com/api/proxy"
+subpath = "snap-b2b"
+prefix = "apps"
+
+[pos]
+embedded = false
+
+[build]
+dev_store_url = "longbd-dev.myshopify.com"
+automatically_update_urls_on_dev = true
+include_config_on_deploy = true

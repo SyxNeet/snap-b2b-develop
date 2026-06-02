@@ -1,0 +1,111 @@
+.blocking-template-title-editor .ql-tooltip,
+.blocking-template-description-editor .ql-tooltip {
+  position: fixed !important;
+  left: auto !important;
+  top: auto !important;
+  z-index: 9999 !important;
+}
+
+.blocking-template-title-editor .ql-tooltip {
+  transform: translate(0%, -250%) !important;
+}
+
+.blocking-template-description-editor .ql-tooltip {
+  transform: translate(0%, -1250%) !important;
+}
+
+/*=== Rich text editor preview ===*/
+.blocking-template-block-text-editor a,
+.blocking-template-block-text-editor a:hover {
+  color: inherit;
+  text-underline-offset: 0.3rem;
+  text-decoration-thickness: 0.1rem;
+  transition: text-decoration-thickness var(--duration-short) ease;
+  text-decoration: underline;
+}
+
+.blocking-template-block-text-editor ul,
+.blocking-template-block-text-editor ol {
+  text-align: inherit;
+  margin: 8px 0;
+  padding-left: 20px;
+}
+
+.blocking-template-block-text-editor ol {
+  list-style: decimal;
+}
+
+.blocking-template-block-text-editor ul {
+  list-style: disc;
+}
+
+.blocking-template-block-text-editor p {
+  margin: 0;
+}
+
+.blocking-template-block-text-editor strong {
+  font-weight: 650;
+}
+
+.blocking-template-block-text-editor em {
+  font-style: italic;
+}
+
+.blocking-template-block-text-editor {
+  --indent-step: 3em;
+}
+
+.blocking-template-block-text-editor ol,
+.blocking-template-block-text-editor ul {
+  padding-left: 1.5em;
+}
+
+.blocking-template-block-text-editor
+  :is(
+    p.ql-indent-1,
+    blockquote.ql-indent-1,
+    ol:has(li.ql-indent-1),
+    ul:has(li.ql-indent-1)
+  ) {
+  padding-left: calc(var(--indent-step) * 1);
+}
+
+.blocking-template-block-text-editor
+  :is(
+    p.ql-indent-2,
+    blockquote.ql-indent-2,
+    ol:has(li.ql-indent-2),
+    ul:has(li.ql-indent-2)
+  ) {
+  padding-left: calc(var(--indent-step) * 2);
+}
+
+.blocking-template-block-text-editor
+  :is(
+    p.ql-indent-3,
+    blockquote.ql-indent-3,
+    ol:has(li.ql-indent-3),
+    ul:has(li.ql-indent-3)
+  ) {
+  padding-left: calc(var(--indent-step) * 3);
+}
+
+.blocking-template-block-text-editor
+  :is(
+    p.ql-indent-4,
+    blockquote.ql-indent-4,
+    ol:has(li.ql-indent-4),
+    ul:has(li.ql-indent-4)
+  ) {
+  padding-left: calc(var(--indent-step) * 4);
+}
+
+.blocking-template-block-text-editor
+  :is(
+    p.ql-indent-5,
+    blockquote.ql-indent-5,
+    ol:has(li.ql-indent-5),
+    ul:has(li.ql-indent-5)
+  ) {
+  padding-left: calc(var(--indent-step) * 5);
+}

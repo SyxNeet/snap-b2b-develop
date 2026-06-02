@@ -1,0 +1,40 @@
+.ant-modal > div:nth-of-type(2) {
+  height: 95% !important;
+}
+
+.ant-modal-content {
+  height: 100% !important;
+}
+
+.ant-modal-body {
+  /* border: 1px solid red; */
+  height: 95% !important;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scroll-behavior: smooth;
+}
+
+/* Styling the scrollbar in Chrome and Safari */
+.ant-modal-body::-webkit-scrollbar {
+  width: 10px;
+}
+
+.ant-modal-body::-webkit-scrollbar-thumb {
+  border-radius: 10px;
+}
+
+.ant-modal-root .ant-modal-wrap {
+  overflow: visible !important;
+}
+
+.Polaris-Page-Header__Actions {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+
+@media screen and (max-width: 767px) {
+  .ant-modal-root .ant-modal {
+    margin: auto !important;
+  }
+}

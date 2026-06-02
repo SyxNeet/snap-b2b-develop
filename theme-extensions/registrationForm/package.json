@@ -1,0 +1,25 @@
+{
+  "name": "registration-form",
+  "version": "1.0.0",
+  "description": "React registration form component converted from Alpine.js",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite build --watch",
+    "debug": "vite build --mode debug --watch",
+    "deploy": "./build-and-deploy.sh"
+  },
+  "dependencies": {
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.0.0",
+    "typescript": "^5.4.0",
+    "vite": "^4.4.0"
+  },
+  "keywords": ["react", "registration-form", "shopify"],
+  "author": "WizzCommerce",
+  "license": "MIT"
+} 

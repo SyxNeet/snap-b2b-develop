@@ -1,0 +1,70 @@
+{% assign pageConfig = page.metafields['snap-b2b'].config.value %}
+
+{% if pageConfig.type == 'quick-order-form' %}
+  {% assign previewPath = request.path | split: '/' | last %}
+  {% if previewPath contains 'snap-b2b-preview' %}
+    {% comment %} previewPath = 'snap-b2b-preview' + two random charactor + (4 last charactor of base64) + 1 random charactor +(revert (base64 - first 3 charactor)) + 2 random charactor+  first 3 charactor {% endcomment %}
+    {% assign length = previewPath | size %}
+    {% assign four_last_chars = previewPath | slice: 18, 4 %}
+    {% assign body_length = length | minus: 28 %}
+    {% assign body_chars = previewPath | slice: 23, body_length | split: '' | reverse | join: '' %}
+    {% assign three_first_chars = previewPath
+      | split: ''
+      | reverse
+      | join: ''
+      | slice: 0, 3
+      | split: ''
+      | reverse
+      | join: ''
+    %}
+    {% assign admin_data = three_first_chars
+      | append: body_chars
+      | append: four_last_chars
+      | url_decode
+      | base64_decode
+    %}
+  {% endif %}
+
+  <script>
+    window.snapB2bQuickOrderFormData = {
+      quickOrderFormConfig: {{pageConfig.form |  json}},
+      b2bPricingConfig: {{ app.metafields.setting.setting-b2b-pricing.value | json }},
+      qofResolvedCatalog: {{ app.metafields.setting['qof-resolved-catalog'].value | json }},
+      _qofCatalogChunks: [
+        {{ app.metafields.setting['qof-resolved-catalog-chunk-0'].value | json }},
+        {{ app.metafields.setting['qof-resolved-catalog-chunk-1'].value | json }},
+        {{ app.metafields.setting['qof-resolved-catalog-chunk-2'].value | json }},
+        {{ app.metafields.setting['qof-resolved-catalog-chunk-3'].value | json }},
+        {{ app.metafields.setting['qof-resolved-catalog-chunk-4'].value | json }},
+        {{ app.metafields.setting['qof-resolved-catalog-chunk-5'].value | json }}
+      ].filter(Boolean),
+      shop : {{ shop.url | json }},
+      storefrontAccessToken : {{ app.metafields.setting['storefrontAccessToken'].value |  json }},
+      moneyFormat : {{shop.money_format | json}},
+      market: {{ localization.market.handle | json }},
+      customer :  {% if customer %} {tags: {{customer.tags | json}}, id: {{customer.id}} }  {% else %} null {% endif %},
+      formId:  {{ app.metafields.setting.quickOrderFormId.value | json }},
+      infoIconUrl: "{{ 'icons8-info-16-16.svg' | asset_url }}"
+    };
+    (function () {
+      var m = window.snapB2bQuickOrderFormData.qofResolvedCatalog;
+      if (m && typeof m === 'object' && !Array.isArray(m) && m.__chunked) {
+        try {
+          window.snapB2bQuickOrderFormData.qofResolvedCatalog = JSON.parse(
+            window.snapB2bQuickOrderFormData._qofCatalogChunks.slice(0, m.totalChunks).join('')
+          );
+        } catch (e) {
+          console.error('[SnapB2B] Failed to parse chunked qof-resolved-catalog', e);
+          window.snapB2bQuickOrderFormData.qofResolvedCatalog = { hasAllProducts: false, productIds: [], qofCatalogUpdatedAt: null };
+        }
+      }
+      delete window.snapB2bQuickOrderFormData._qofCatalogChunks;
+    })();
+    {% if admin_data %}
+        const admin = {{ admin_data }};
+        if( Date.now()< new Date(admin?.expireTime).getTime()) snapB2bQuickOrderFormData.quickOrderFormConfig.status = true
+    {% endif %}
+  </script>
+  <script defer type="module" src="{{ 'quick-order-form.js' | asset_url }}"></script>
+  <link type="text/css" href="{{ 'quick-order-form.css' | asset_url }}" rel="stylesheet">
+{% endif %}

@@ -1,0 +1,33 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* The snackbar - position it at the bottom and in the middle of the screen */
+#sb2b-snackbar {
+  min-width: 250px;
+  margin-left: -125px;
+  color: #fff;
+  text-align: center;
+  border-radius: 2px;
+  padding: 10px;
+  position: fixed;
+  z-index: 1;
+  left: 50%;
+  bottom: 20px;
+  font-size: 17px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 12px;
+  opacity: 0;
+  transform: translateY(50px); /* Move down initially */
+  transition:
+    opacity 0.5s ease-in-out,
+    transform 0.25s ease-in-out;
+}
+
+#sb2b-snackbar.show {
+  visibility: visible;
+  opacity: 1;
+  transform: translateY(0);
+}

@@ -1,0 +1,6 @@
+.Polaris-IndexTable-ScrollContainer {
+  max-height: 630px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+}

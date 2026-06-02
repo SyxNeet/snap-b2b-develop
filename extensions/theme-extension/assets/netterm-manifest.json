@@ -1,0 +1,11 @@
+{
+  "name": "NetTerm",
+  "version": "1.0.0",
+  "buildTime": "2025-07-31T08:29:15Z",
+  "files": {
+    "js": "netterm.js",
+    "css": "netterm.css"
+  },
+  "scope": "netterm-scope",
+  "prefix": "w2-"
+}

@@ -1,0 +1,44 @@
+query CartInput {
+  cart {
+    attribute(key: "snap_b2b_data") {
+      key
+      value
+    }
+    cost {
+      totalAmount {
+        amount
+      }
+      totalTaxAmount {
+        amount
+      }
+    }
+    lines {
+      id
+      quantity
+      cost {
+        totalAmount {
+          amount
+        }
+      }
+
+      merchandise {
+        ... on ProductVariant {
+          id
+          product {
+            id
+          }
+        }
+      }
+    }
+  }
+  presentmentCurrencyRate
+  discount {
+    discountClasses
+    metafield(
+      namespace: "$app:snap-b2b-discount"
+      key: "function-configuration"
+    ) {
+      value
+    }
+  }
+}

@@ -1,0 +1,173 @@
+{% if block.settings.custom_css != blank %}
+  <style>
+    {{ block.settings.custom_css }}
+  </style>
+{% endif %}
+
+<link type="text/css" href="{{ 'style.css' | asset_url }}" rel="stylesheet">
+
+<!-- Load React and ReactDOM -->
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js" defer></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" defer></script>
+<script defer src="{{ 'registration-form-react.js' | asset_url }}"></script>
+<!-- Container for React component -->
+<div id="snap-b2b-registration-form" class="d-flex w-100 jc-center alt-center float-clear-both">
+  <!-- React component will be rendered here -->
+</div>
+
+<script>
+  // Make settings available as JavaScript variables
+  var snapB2BBlockSettings = {
+    positionType: {{ block.settings.position_type | json }},
+    cssSelector: {{ block.settings.css_selector | json }},
+    useImportant: {{ block.settings.use_important | json }},
+    customCSS: {{ block.settings.custom_css | json }},
+    formIdToDisplay: {{ block.settings.form_id | json }}
+  }
+
+
+  var snapB2bRegistrationForms = {
+    forms: {{ app.metafields.setting['registration-forms'].value | json }} ?? [],
+  }
+
+  const formIdToDisplay = snapB2BBlockSettings.formIdToDisplay
+
+  let currentForm
+
+  if(formIdToDisplay) {
+    currentForm = snapB2bRegistrationForms.forms.find(form => form.id == formIdToDisplay)
+  } else {
+    currentForm = snapB2bRegistrationForms.forms[0]
+  }
+
+  var snapB2bRegistrationFormData = {currentForm: currentForm, allFormIds: {{ app.metafields.setting.registrationFormIds.value | json }} }
+
+  // Asset URLs for React component
+  window.sb2bAssetUrls = {
+    errorIcon: "{{ 'error-icon.svg' | asset_url }}",
+    eyeIcon: "{{ 'eye-icon.svg' | asset_url }}",
+    eyeOffIcon: "{{ 'eye-off-icon.svg' | asset_url }}",
+    arrowDownIcon: "{{ 'arrow-down.svg' | asset_url }}",
+    submissionSuccessIcon: "{{ 'submission-succcess.svg' | asset_url }}"
+  };
+
+  // Function to handle form positioning
+  function positionRegistrationForm() {
+    const formElement = document.getElementById('snap-b2b-registration-form');
+    const settings = snapB2BBlockSettings;
+
+    if (!formElement || settings.positionType === 'default') {
+      return;
+    }
+
+    if (settings.cssSelector && settings.positionType !== 'default') {
+      const targetElement = document.querySelector(settings.cssSelector);
+
+      if (targetElement) {
+        switch (settings.positionType) {
+          case 'before':
+            targetElement.parentNode.insertBefore(formElement, targetElement);
+            break;
+          case 'after':
+            targetElement.parentNode.insertBefore(formElement, targetElement.nextSibling);
+            break;
+          case 'inside':
+            targetElement.appendChild(formElement);
+            break;
+          case 'custom':
+            // For custom positioning, you can add your own logic here
+            console.log('Custom positioning with selector:', settings.cssSelector);
+            break;
+        }
+      } else {
+        console.warn('SnapB2B: Target element not found for selector:', settings.cssSelector);
+      }
+    }
+  }
+
+  // Run positioning when DOM is ready
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', positionRegistrationForm);
+  } else {
+    positionRegistrationForm();
+  }
+
+  // Alternative: Access settings via data attributes
+  function getFormSettings() {
+    const formElement = document.getElementById('snapb2b-registration-form');
+    if (formElement) {
+      return {
+        positionType: formElement.dataset.positionType,
+        cssSelector: formElement.dataset.cssSelector,
+        useImportant: formElement.dataset.useImportant === 'true'
+      };
+    }
+    return null;
+  }
+</script>
+
+{% schema %}
+{
+  "name": "SnapB2B Registration Form",
+  "target": "section",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Form Settings"
+    },
+    {
+      "type": "text",
+      "id": "form_id",
+      "label": "Form ID",
+      "info": "Enter the ID of the registration form to display",
+      "placeholder": "Enter form ID"
+    },
+    {
+      "type": "header",
+      "content": "Position Settings"
+    },
+    {
+      "type": "select",
+      "id": "position_type",
+      "label": "Position Type",
+      "default": "default",
+      "options": [
+        {
+          "value": "default",
+          "label": "Default Position"
+        },
+        {
+          "value": "before",
+          "label": "Before Element"
+        },
+        {
+          "value": "after",
+          "label": "After Element"
+        },
+        {
+          "value": "inside",
+          "label": "Inside Element"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "id": "css_selector",
+      "label": "CSS Selector",
+      "info": "Enter a CSS selector (e.g., '.header', '#main-content', '.product-form')",
+      "placeholder": ".header"
+    },
+    {
+      "type": "header",
+      "content": "Additional CSS"
+    },
+    {
+      "type": "textarea",
+      "id": "custom_css",
+      "label": "Custom CSS",
+      "info": "Add custom CSS styles for the registration form",
+      "placeholder": ".registration-form {\n  margin: 20px 0;\n  padding: 15px;\n}"
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,13 @@
+.Polaris-IndexFilters .Polaris-IndexFilters__IndexFiltersSticky {
+  position: static;
+}
+
+@media screen and (max-width: 768px) {
+  .Polaris-IndexFilters .Polaris-Tabs__Wrapper {
+    margin-inline: 12px;
+    padding-inline: 0px;
+  }
+  .Polaris-IndexFilters__ActionWrap {
+    display: none;
+  }
+}

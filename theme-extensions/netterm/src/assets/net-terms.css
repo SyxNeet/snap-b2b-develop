@@ -1,0 +1,230 @@
+.sb2b__netterm-modal-content
+  :is(
+    h2,
+    h3,
+    p,
+    span,
+    input,
+    button,
+    label,
+    input::placeholder,
+    textarea,
+    textarea::placeholder,
+    select,
+    option,
+    input[type="date"]
+  ) {
+  font-family: inherit;
+  /* font-family:
+    Inter,
+    -apple-system,
+    BlinkMacSystemFont,
+    San Francisco,
+    Segoe UI,
+    Roboto,
+    Helvetica Neue,
+    sans-serif !important; */
+}
+
+.sb2b__netterm-modal-content :is(p, h2, h3, span, img) {
+  margin-block: 0;
+  margin-inline: 0;
+  border: unset;
+}
+
+.sb2b__netterm-modal-content
+  :is(
+    input[type="text"],
+    input[type="email"],
+    input[type="password"],
+    textarea,
+    input[type="number"],
+    input[type="number"]:hover,
+    input[type="radio"],
+    input[type="checkbox"]
+  ) {
+  min-height: unset;
+  line-height: unset;
+}
+
+.sb2b__netterm-modal-content :is(input[type="radio"], input[type="checkbox"]) {
+  padding: unset;
+}
+
+.sb2b__netterm-modal-content :is(input, select, textarea) {
+  background: #ffffff;
+  box-shadow: none;
+}
+
+.sb2b__netterm-modal-content
+  :is(
+    button,
+    input:where([type="button"]),
+    input:where([type="number"]),
+    input:where([type="reset"]),
+    input:where([type="submit"])
+  ) {
+  background-image: none;
+  text-transform: none;
+}
+
+.sb2b__netterm-modal-content
+  :is(
+    :is(button, input[type="number"]):focus-visible,
+    :is(button, input[type="number"]):focus
+  ) {
+  outline: none;
+  outline-offset: unset;
+  box-shadow: none;
+}
+
+.sb2b__netterm-modal-content * a {
+  --tw-text-opacity: 1;
+  color: rgb(37 99 235 / var(--tw-text-opacity, 1));
+  text-decoration-line: underline;
+}
+
+.sb2b__netterm-modal-content * a:visited {
+  color: #9333ea;
+}
+
+.sb2b__netterm-modal-content * a:hover {
+  --tw-text-opacity: 1;
+  color: rgb(30 64 175 / var(--tw-text-opacity, 1));
+}
+
+/* Modal animations and responsive styles */
+@keyframes modalFadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.modal-enter {
+  animation: modalFadeIn 0.2s ease-out;
+}
+
+/* Mobile responsive adjustments for modal */
+@media (max-width: 768px) {
+  /* Modal responsive adjustments */
+  .max-w-4xl {
+    max-width: 95vw;
+  }
+
+  .p-6 {
+    padding: 1rem;
+  }
+
+  .grid-cols-1.lg\\:grid-cols-2 {
+    grid-template-columns: 1fr;
+  }
+
+  .gap-8 {
+    gap: 1.5rem;
+  }
+}
+
+/* Ensure modal is above everything */
+.z-50 {
+  z-index: 9999;
+}
+
+/* Modal overlay styles */
+.sb2b__netterm-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+}
+
+/* Modal content styles */
+.sb2b__netterm-modal-content {
+  background: white;
+  box-shadow:
+    0 20px 25px -5px rgba(0, 0, 0, 0.1),
+    0 10px 10px -5px rgba(0, 0, 0, 0.04);
+  width: 100%;
+  max-width: 100rem;
+  max-height: fit-content;
+  animation: modalFadeIn 0.2s ease-out;
+}
+
+.sb2b__netterm-form {
+  max-height: 90vh;
+  overflow-y: auto;
+  animation: modalFadeIn 0.2s ease-out;
+}
+
+/* Prevent body scroll when modal is open */
+body.sb2b__netterm-modal-open {
+  overflow: hidden;
+}
+
+/* Form field focus states */
+.form-input:focus {
+  outline: none;
+  ring: 2px;
+  ring-color: #3b82f6;
+  border-color: #3b82f6;
+}
+
+/* Error state styling */
+.form-input-error {
+  border-color: #f87171;
+}
+
+.form-error-text {
+  color: #dc2626;
+  font-size: 0.875rem;
+  margin-top: 0.25rem;
+}
+
+/* File upload drag and drop states */
+.file-upload-area {
+  transition: all 0.2s ease-in-out;
+}
+
+.file-upload-area:hover {
+  border-color: #3b82f6;
+}
+
+.file-upload-area.drag-over {
+  border-color: #3b82f6;
+  background-color: #eff6ff;
+}
+
+/* Button states */
+.btn-primary {
+  transition: all 0.2s ease-in-out;
+}
+
+.btn-primary:hover {
+  background-color: #1d4ed8;
+}
+
+.btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Checkbox and radio custom styling */
+.custom-checkbox:checked {
+  background-color: #3b82f6;
+  border-color: #3b82f6;
+}
+
+.custom-radio:checked {
+  background-color: #3b82f6;
+  border-color: #3b82f6;
+}

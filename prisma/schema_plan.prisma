@@ -1,0 +1,299 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// =============================================================================
+// Session (Shopify OAuth offline token store, managed by @shopify/shopify-app-session-storage-prisma)
+// =============================================================================
+
+model Session {
+  id                  String    @id
+  shop                String
+  state               String
+  isOnline            Boolean   @default(false)
+  scope               String?
+  expires             DateTime?
+  accessToken         String
+  userId              BigInt?
+  firstName           String?
+  lastName            String?
+  email               String?
+  accountOwner        Boolean   @default(false)
+  locale              String?
+  collaborator        Boolean?  @default(false)
+  emailVerified       Boolean?  @default(false)
+  refreshToken        String?
+  refreshTokenExpires DateTime?
+}
+
+// =============================================================================
+// Enums
+// =============================================================================
+
+/// Trang thai cua RegistrationForm. Chi ACTIVE moi accessible tren storefront (SRS US-01 BR-001).
+enum FormStatus {
+  ACTIVE
+  INACTIVE
+}
+
+/// Loai template form. BASIC = 1 step, MULTI_STEP = wizard nhieu step.
+enum FormTemplate {
+  BASIC
+  MULTI_STEP
+}
+
+/// Che do duyet sau khi customer submit. AUTO = upsert Shopify customer ngay; MANUAL = merchant review trong Registration List.
+enum ApprovalMode {
+  AUTO
+  MANUAL
+}
+
+/// Trang thai 1 submission (B2bCustomer). Transition theo SRS US-02 BR-004/005.
+enum SubmissionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+/// 4 loai email template cua B2B registration lifecycle (SRS US-03).
+enum EmailTemplateType {
+  MERCHANT_NEW_REGISTRATION // B1: notify merchant khi customer submit
+  CUSTOMER_FORM_SUBMITTED // B2: ack tu dong gui customer
+  CUSTOMER_APPROVED // B3: gui customer khi duoc approve
+  CUSTOMER_REJECTED // B4: gui customer khi bi reject
+}
+
+/// Trang thai 1 email trong MailLog.
+enum MailStatus {
+  QUEUED
+  SENT
+  FAILED
+}
+
+/// Trang thai sync RegistrationForm sang Shopify Page/metafields.
+enum SyncStatus {
+  PENDING
+  SYNCING
+  SYNCED
+  FAILED
+}
+
+/// Trang thai outbox job goi Shopify side effects.
+enum JobStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+  DEAD_LETTER
+}
+
+/// Loai job side-effect. P1 dung FORM_STOREFRONT_SYNC de gom page + metafields idempotent.
+enum IntegrationJobType {
+  FORM_STOREFRONT_SYNC
+  SHOPIFY_PAGE_DELETE
+  SHOPIFY_CUSTOMER_UPSERT
+}
+
+/// Trang thai 1 ImportBatch.
+enum ImportStatus {
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+/// Plan billing cua merchant. Schema-ready, enforce defer.
+enum SubscriptionPlan {
+  FREE
+  BASIC
+  PRO
+  ENTERPRISE
+}
+
+// =============================================================================
+// Models
+// =============================================================================
+
+/// Cau hinh + cache shop-level. 1 row / shop. Persist qua install / uninstall de reinstall phuc hoi config.
+model Merchant {
+  id                    String           @id @default(cuid())
+  shop                  String           @unique // myshopify.com domain, natural key cho moi bang khac
+  name                  String? // cache shop name -> variable {{ store_name }}
+  email                 String? // shop email -> variable {{ store_email }} + B1 default recipient
+  shopOwner             String? // ten owner, dung cho support context
+  country               String? // ISO code, format dia chi customer
+  timezone              String? // IANA tz, hien thi createdAt cua submission dung gio shop
+  isInstalled           Boolean          @default(true) // false khi uninstall webhook fire, true khi reinstall
+  installedAt           DateTime         @default(now())
+  uninstalledAt         DateTime?
+  reinstalledAt         DateTime?
+  subscriptionPlan      SubscriptionPlan @default(FREE) // limit forms/emails theo tier; enforce defer
+  shopifyPlan           String? // shopify pricing tier (basic/shopify/advanced/plus) tu Admin API
+  storefrontAccessToken String? // BAT BUOC cho upsertShopifyCustomer goi Storefront customerCreate
+  klaviyoApiKey         String? // P7: neu set, pickAdapter() uu tien KlaviyoAdapter thay SMTP
+  crispEmails           String[] // admin email phu, CC vao B1 ngoai merchant.email
+  emailCount            Int              @default(0) // so email da gui thang nay, reset boi cron
+  emailCountResetDate   DateTime         @default(now()) // moc reset gan nhat
+  otherSettings         Json? // catch-all extension point, them flag khong can migration
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
+
+  @@index([isInstalled])
+}
+
+/// 1 form dang ky B2B do merchant tao. Moi form gan voi 1 Shopify Page (handle). Cau hinh fields/rules/appearance/approval/i18n.
+model RegistrationForm {
+  id                 String       @id @default(cuid())
+  shop               String // FK logic ve Merchant.shop
+  formName           String // ten noi bo cho merchant phan biet
+  title              String? // tieu de hien thi storefront
+  subTitle           String?
+  status             FormStatus   @default(INACTIVE) // ACTIVE/INACTIVE (SRS BR-001)
+  published          Boolean      @default(false) // Shopify Page da tao va visible chua (SRS phan biet voi status)
+  lastStatus         FormStatus? // luu status truoc khi webhook subs deactivate, dung khi reactivate
+  template           FormTemplate @default(BASIC)
+  ctaButton          String       @default("Submit")
+  previousButton     String       @default("Previous") // fix typo "previosButton" cua plan cu
+  nextButton         String       @default("Next")
+  submitMessage      String? // message sau submit thanh cong
+  handle             String // Shopify Page handle, URL /pages/{handle}
+  pageId             String? // Shopify Page GID, ownerId cua page metafield
+  approval           ApprovalMode @default(MANUAL)
+  exemptTax          Boolean      @default(false) // auto set taxExempt khi approve
+  autoTag            Boolean      @default(false) // toggle co apply customerTags hay khong
+  customerTags       String[] // tags merge vao Shopify customer khi approve
+  questions          Json // Question[] - cau truc trong app/utils/registration-types.ts
+  rules              Json // Rule[] - conditional logic show/hide field
+  appearanceSettings Json // theme: font, color, layout, header/footer align
+  schemaVersion      Int          @default(1) // version cua JSON contract (questions/rules/appearance), dung de migrate lazy khi schema evolve
+  syncStatus         SyncStatus   @default(PENDING) // trang thai sync Shopify Page/metafields qua IntegrationJob
+  lastSyncedAt       DateTime?
+  lastSyncError      String?
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt // dung de verify form freshness khi submit
+
+  submissions  B2bCustomer[]
+  translations FormTranslation[]
+
+  @@unique([shop, handle]) // handle phai unique trong shop (SRS BR-004)
+  @@index([shop, status])
+  @@index([shop, published])
+}
+
+/// 1 submission cua customer = 1 ban dang ky B2B. Tao boi storefront submit hoac merchant add/import manual.
+model B2bCustomer {
+  id                String            @id @default(cuid())
+  shop              String
+  email             String // BAT BUOC, immutable sau khi tao (SRS BR-006)
+  phone             String? // unique trong shop neu collect (SRS BR-007)
+  firstName         String? // map tu answer co saveAs="firstName"
+  lastName          String?
+  company           String?
+  status            SubmissionStatus  @default(PENDING)
+  answers           Json // QuestionAnswer[] - raw submitted values
+  formSnapshot      Json // snapshot full form tai thoi diem submit, hien thi history du form da doi
+  schemaVersion     Int               @default(1) // version cua answers + formSnapshot contract, migrate lazy
+  shopifyCustomerId String? // GID, set sau khi upsert sang Shopify (approve)
+  formId            String?
+  form              RegistrationForm? @relation(fields: [formId], references: [id], onDelete: SetNull)
+  importBatchId     String? // null neu submit qua form, set neu import CSV
+  importBatch       ImportBatch?      @relation(fields: [importBatchId], references: [id], onDelete: SetNull)
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  @@unique([shop, email]) // 1 email chi co 1 submission / shop
+  @@unique([shop, phone])
+  @@index([shop, status]) // filter list theo status
+  @@index([shop, createdAt]) // sort list theo thoi gian
+  @@index([formId]) // count submissions per form
+}
+
+/// 4 templates fixed per shop (1 per EmailTemplateType). Seed khi shop install/upgrade. Merchant chi edit subject/body/active; KHONG tao moi.
+model B2bEmailTemplate {
+  id            String            @id @default(cuid())
+  shop          String
+  type          EmailTemplateType // 1 trong 4 loai B1/B2/B3/B4
+  toEmails      String[] // chi dung cho MERCHANT_NEW_REGISTRATION (B1); customer templates ignore
+  ccEmails      String[] // chi dung cho B1
+  subject       String // ho tro variable {{ var }} (SRS BR-003 required)
+  bodyHtml      String // rich text HTML, ho tro variable + toolbar (SRS UI-007)
+  active        Boolean           @default(true) // BR-001: chi Active moi duoc gui
+  schemaVersion Int               @default(1) // version cua bodyHtml + variable contract, migrate lazy khi them variable moi
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  @@unique([shop, type]) // moi shop chi 1 template per type
+  @@index([shop, active])
+}
+
+/// Ban dich form sang 1 ngon ngu. 1 form -> N FormTranslation, moi locale 1 row. Sync sang Shopify Metafield Translation.
+model FormTranslation {
+  id     String @id @default(cuid())
+  formId String
+  locale String // BCP-47 code: "en", "fr", "vi", "ja-JP"...
+  data   Json // { "title": "...", "questions.1.label": "..." }
+
+  form RegistrationForm @relation(fields: [formId], references: [id], onDelete: Cascade)
+
+  @@unique([formId, locale])
+}
+
+/// Audit log moi email da/dang/co attempt gui. Insert khi enqueue, update khi adapter return.
+model MailLog {
+  id           String            @id @default(cuid())
+  shop         String
+  templateType EmailTemplateType // loai email da gui
+  recipient    String // email nguoi nhan (resolve sau khi pick To)
+  subject      String // subject sau khi resolve variables, de debug noi dung that
+  status       MailStatus // QUEUED -> SENT/FAILED
+  provider     String // "smtp" | "klaviyo" | provider name khac
+  error        String? // message loi neu FAILED, dung debug
+  customerId   String? // FK logic ve B2bCustomer.id; null cho test email
+  createdAt    DateTime          @default(now()) // index theo createdAt de retention policy xoa log cu
+
+  @@index([shop, createdAt]) // query "tat ca email shop nay 30 ngay gan day"
+  @@index([customerId]) // query "tat ca email gui customer X" cho GDPR
+}
+
+/// Outbox job cho side effects ngoai DB. Claim job bang updateMany status=PENDING -> RUNNING de tranh multi-worker race.
+model IntegrationJob {
+  id          String             @id @default(cuid())
+  shop        String
+  type        IntegrationJobType
+  payload     Json
+  status      JobStatus          @default(PENDING)
+  attempts    Int                @default(0)
+  maxAttempts Int                @default(5)
+  lastError   String?
+  scheduledAt DateTime           @default(now())
+  completedAt DateTime?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  @@index([shop, status, scheduledAt])
+}
+
+/// 1 batch import customers tu CSV. Track progress (success/failure count) cho background job + error report.
+model ImportBatch {
+  id           String       @id @default(cuid())
+  shop         String
+  fileName     String // ten file goc merchant upload, hien thi history
+  status       ImportStatus // PROCESSING -> COMPLETED/FAILED
+  total        Int // tong so row trong CSV
+  successCount Int          @default(0) // update incremental khi worker xu ly
+  failureCount Int          @default(0)
+  errors       Json? // [{ row: N, field: "phone", error: "duplicate" }, ...]
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  customers B2bCustomer[] // back-relation: tat ca customer thuoc batch
+
+  @@index([shop, createdAt]) // list import history
+}

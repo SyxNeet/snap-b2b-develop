@@ -1,0 +1,134 @@
+<link type="text/css" href="{{ 'price-edit.css' | asset_url }}" rel="stylesheet">
+
+<script id="sb2b-cp-data">
+  window.sb2bCpData = {
+      pricing_settings: {{ app.metafields.setting['setting-b2b-pricing'].value | json }} || [],
+      _pricingChunks: [
+          {{ app.metafields.setting['setting-b2b-pricing-chunk-0'].value | json }},
+          {{ app.metafields.setting['setting-b2b-pricing-chunk-1'].value | json }},
+          {{ app.metafields.setting['setting-b2b-pricing-chunk-2'].value | json }},
+          {{ app.metafields.setting['setting-b2b-pricing-chunk-3'].value | json }},
+          {{ app.metafields.setting['setting-b2b-pricing-chunk-4'].value | json }},
+          {{ app.metafields.setting['setting-b2b-pricing-chunk-5'].value | json }}
+      ].filter(Boolean),
+      cart: {
+          attributes: {{ cart.attributes | json }},
+          items: [
+              {%- for item in cart.items -%}
+                  {
+                      id: {{ item.id }},
+                      variant_id: {{ item.variant_id }},
+                      product_id: {{ item.product.id }},
+                      product: {
+                          id: {{ item.product.id }},
+                          collections: [
+                              {%- for collection in item.product.collections -%}
+                                  { id: {{ collection.id }} }{% unless forloop.last %},{% endunless %}
+                              {%- endfor -%}
+                          ],
+                          variants: [
+                              {%- for variant in item.product.variants -%}
+                                  {
+                                      id: {{ variant.id }},
+                                      price: {{ variant.price }},
+                                      {% if variant.compare_at_price %}
+                                          compare_at_price: {{ variant.compare_at_price }}
+                                      {% endif %}
+                                  }{% unless forloop.last %},{% endunless %}
+                              {%- endfor -%}
+                          ]
+                      }
+                  }{% unless forloop.last %},{% endunless %}
+              {%- endfor -%}
+          ]
+      },
+      {% if product %}
+      product: {
+          id: {{ product.id }},
+          collections: [
+              {%- for collection in product.collections -%}
+                  { id: {{ collection.id }} }{% unless forloop.last %},{% endunless %}
+              {%- endfor -%}
+          ],
+          variants: [
+              {%- for variant in product.variants -%}
+                  {
+                      id: {{ variant.id }},
+                      price: {{ variant.price }},
+                      {% if variant.compare_at_price %}
+                          compare_at_price: {{ variant.compare_at_price }}
+                      {% endif %}
+                  }{% unless forloop.last %},{% endunless %}
+              {%- endfor -%}
+          ],
+          selected_or_first_available_variant: { id: {{ product.selected_or_first_available_variant.id }} }
+      },
+      {% endif %}
+      {% if request.page_type == 'collection' %}
+      collection: {
+          products: [
+              {%- for product in collection.products -%}
+                  {
+                      id: {{ product.id }},
+                      collections: [
+                          {%- for collection in product.collections -%}
+                              { id: {{ collection.id }} }{% unless forloop.last %},{% endunless %}
+                          {%- endfor -%}
+                      ],
+                      variants: [
+                          {%- for variant in product.variants -%}
+                              {
+                                  id: {{ variant.id }},
+                                  price: {{ variant.price }},
+                                  {% if variant.compare_at_price %}
+                                      compare_at_price: {{ variant.compare_at_price }}
+                                  {% endif %}
+                              }{% unless forloop.last %},{% endunless %}
+                          {%- endfor -%}
+                      ]
+                  }{% unless forloop.last %},{% endunless %}
+              {%- endfor -%}
+          ]
+      },
+      {% endif %}
+      {% if request.page_type == 'search' %}
+      search: {
+      products: [
+          {%- for item in search.results -%}
+              {% if item.object_type == "product" %}
+                  {% assign product = item %}
+                  {
+                      id: {{ product.id }},
+                      collections: [
+                          {%- for collection in product.collections -%}
+                              { id: {{ collection.id }} }{% unless forloop.last %},{% endunless %}
+                          {%- endfor -%}
+                      ],
+                      variants: [
+                          {%- for variant in product.variants -%}
+                              {
+                                  id: {{ variant.id }},
+                                  price: {{ variant.price }},
+                                  {% if variant.compare_at_price %}
+                                      compare_at_price: {{ variant.compare_at_price }}
+                                  {% endif %}
+                              }{% unless forloop.last %},{% endunless %}
+                          {%- endfor -%}
+                      ]
+                  }{% unless forloop.last %},{% endunless %}
+              {% endif %}
+          {%- endfor -%}
+      ]},
+      {% endif %}
+  }
+  ;(function() {
+    var m = window.sb2bCpData.pricing_settings;
+    if (m && typeof m === 'object' && !Array.isArray(m) && m.__chunked) {
+      try { window.sb2bCpData.pricing_settings = JSON.parse(window.sb2bCpData._pricingChunks.slice(0, m.totalChunks).join('')); }
+      catch(e) { console.error('[SnapB2B] Failed to parse chunked pricing settings', e); window.sb2bCpData.pricing_settings = []; }
+    }
+    delete window.sb2bCpData._pricingChunks;
+  })();
+</script>
+
+<script defer type="module" src="{{ 'price-edit.js' | asset_url }}"></script>

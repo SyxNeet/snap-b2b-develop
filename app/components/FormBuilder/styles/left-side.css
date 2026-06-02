@@ -1,0 +1,4 @@
+.ql-tooltip {
+  border-radius: 10px !important;
+  z-index: 100000 !important;
+}

@@ -1,0 +1,59 @@
+{% assign pageConfig = page.metafields['snap-b2b'].config.value %}
+
+{% if pageConfig.type == 'registration' %}
+  {% assign previewPath = request.path | split: '/' | last %}
+  {% if previewPath contains 'snap-b2b-preview' %}
+    {% comment %} previewPath = 'snap-b2b-preview' + two random charactor + (4 last charactor of base64) + 1 random charactor +(revert (base64 - first 3 charactor)) + 2 random charactor+  first 3 charactor {% endcomment %}
+    {% assign length = previewPath | size %}
+    {% assign four_last_chars = previewPath | slice: 18, 4 %}
+    {% assign body_length = length | minus: 28 %}
+    {% assign body_chars = previewPath | slice: 23, body_length | split: '' | reverse | join: '' %}
+    {% assign three_first_chars = previewPath
+      | split: ''
+      | reverse
+      | join: ''
+      | slice: 0, 3
+      | split: ''
+      | reverse
+      | join: ''
+    %}
+    {% assign admin_data = three_first_chars
+      | append: body_chars
+      | append: four_last_chars
+      | url_decode
+      | base64_decode
+    %}
+  {% endif %}
+
+  <link type="text/css" href="{{ 'style.css' | asset_url }}" rel="stylesheet">
+
+  <!-- Load React and ReactDOM -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js" defer></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" defer></script>
+  <script defer src="{{ 'registration-form-react.js' | asset_url }}"></script>
+
+  <script>
+    (async()=> {
+     const form =  {{pageConfig.form | json}}
+     {% if admin_data  %}
+       const admin = {{ admin_data }};
+       if(Date.now()< new Date(admin?.expireTime).getTime()) form.status = true
+     {% endif %}
+     window.snapB2bRegistrationFormData = {currentForm: form, allFormIds: {{ app.metafields.setting.registrationFormIds.value | json }} }
+
+     // Asset URLs for React component
+     window.sb2bAssetUrls = {
+       errorIcon: "{{ 'error-icon.svg' | asset_url }}",
+       eyeIcon: "{{ 'eye-icon.svg' | asset_url }}",
+       eyeOffIcon: "{{ 'eye-off-icon.svg' | asset_url }}",
+       arrowDownIcon: "{{ 'arrow-down.svg' | asset_url }}",
+       submissionSuccessIcon: "{{ 'submission-succcess.svg' | asset_url }}",
+     };
+    })()
+  </script>
+
+  <!-- Container for React component -->
+  <div id="snap-b2b-registration-form" class="d-flex w-100 jc-center alt-center float-clear-both">
+    <!-- React component will be rendered here -->
+  </div>
+{% endif %}

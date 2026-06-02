@@ -1,0 +1,8 @@
+@media screen and (max-width: 375px) {
+  .Polaris-Page-Header__Actions {
+    flex-wrap: wrap;
+    gap: 8px;
+    flex-direction: column-reverse;
+    align-items: end;
+  }
+}

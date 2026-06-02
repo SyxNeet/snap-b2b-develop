@@ -1,0 +1,50 @@
+{% schema %}
+{
+  "name": "SnapB2B Order Limit",
+  "target": "section",
+  "settings": []
+}
+{% endschema %}
+
+<script>
+  const productCollections = [
+    {% for collection in product.collections %}
+    {
+      id: "{{ collection.id }}",
+      handle: "{{ collection.handle }}",
+      title: "{{ collection.title | escape }}"
+    }{% unless forloop.last %},{% endunless %}
+    {% endfor %}
+  ];
+
+  var sb2bOrderLimit = {
+    orderLimits: {{ app.metafields.setting['order-limit'].value | json }} ?? [],
+    moneyFormat : {{shop.money_format | json}},
+    currentProduct: {
+      id: {{ product.id }} ?? null,
+      collections: productCollections,
+      variants: {{ product.variants | json }} ?? [],
+      selectedVariant: {{ product.selected_or_first_available_variant.id |  json }}
+    },
+    {% if customer %}
+    currentCustomer: {
+      tags: {{ customer.tags | json }} ?? [],
+      id: {{ customer.id }} ?? null,
+      isBelongToAnySegment: false,
+    },
+    {% endif %}
+  };
+  console.info("SnapB2B: Order limit extension loaded", sb2bOrderLimit);
+</script>
+<link
+  rel="stylesheet"
+  href="{{ 'order-limit.css' | asset_url }}"
+  type="text/css"
+>
+<script
+  src="{{ 'order-limit.js' | asset_url }}"
+  defer
+  type="module"
+></script>
+
+<div id="snap-b2b-order-limit-root"></div>

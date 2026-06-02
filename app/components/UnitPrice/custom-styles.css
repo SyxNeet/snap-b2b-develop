@@ -1,0 +1,5 @@
+.Polaris-IndexTable__StickyTableHeader--isSticky,
+.Polaris-IndexTable__StickyTable
+  .Polaris-IndexTable__TableHeading--second.Polaris-IndexTable__TableHeading--unselectable {
+  visibility: hidden !important;
+}

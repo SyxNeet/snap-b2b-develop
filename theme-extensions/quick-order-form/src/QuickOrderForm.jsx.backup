@@ -1,0 +1,652 @@
+import { useRef, useState } from "react";
+import { CartIcon } from "./components/CartIcon";
+import { CheckoutIcon } from "./components/CheckoutIcon";
+import CopyRight from "./components/Copyright";
+import EmptyStateTable from "./components/EmptyStateTable";
+import { PaginationQuickOrderFormTableProduct } from "./components/PaginationQuickOrderFormTableProduct";
+import ProductList from "./components/ProductList";
+import { ProductVariantModal } from "./components/ProductVariantModal";
+import { SpinLoading } from "./components/SpinLoading";
+import { QuickOrderFormContext } from "./contexts/quickOrderForm";
+import { useToast } from "./contexts/toast-provider";
+import CheckoutBtn4Walkers from "./customs/CheckOutBtn4Walkers.jsx";
+import { isShowCustomBtn } from "./customs/helper.js";
+import { usePaginationProducts } from "./hooks/useProducts";
+import { createCart } from "./utils/data";
+import { shopifyFormatCurrency } from "./utils/formatMoney";
+import {
+  isDisplayColumn,
+  validateAmount,
+  validateCartItems,
+} from "./utils/utils";
+
+export default function QuickOrderForm({
+  quickOrderFormConfig,
+  moneyFormat,
+  b2bPricingConfig,
+}) {
+  const addedCVariants = useRef([]);
+
+  const [isShowProductModal, setIsShowProductModal] = useState(false);
+  const [cartItems, setCartItems] = useState([]);
+  const {
+    collections,
+    products,
+    isFetchingProducts,
+    pageInfo,
+    nextPage,
+    prevPage,
+    setSelectedCollection,
+    setSearchValue,
+  } = usePaginationProducts({
+    applyProductType: quickOrderFormConfig.applyProductType,
+    applyProductValue: quickOrderFormConfig.applyProductValue,
+    productsPerPage: quickOrderFormConfig.productsPerPage,
+    b2bPricingConfig,
+  });
+  const [product, setProduct] = useState({});
+  const [isAddingToCart, setIsAddingToCart] = useState(false);
+  const [searchText, setSearchText] = useState("");
+  const showToast = useToast();
+
+  const cartErrors = validateCartItems(cartItems);
+
+  // Get translations from global data or fallback to config
+  const getTranslatedText = (field, defaultValue) => {
+    try {
+      const translationData = window.sb2bGlData?.translationData;
+      const currentLanguage = window.sb2bGlData?.currentLanguage || 'Default';
+
+      // Try multiple sources for translation data
+      let languageData = null;
+      let sectionData = null;
+
+      // Try b2b_general_translations first
+      if (translationData?.b2b_general_translations?.translations) {
+        languageData = translationData.b2b_general_translations.translations[currentLanguage] || translationData.b2b_general_translations.translations.Default;
+        if (languageData?.quickOrderForm && Array.isArray(languageData.quickOrderForm)) {
+          sectionData = languageData.quickOrderForm[0];
+        }
+      }
+
+      // If not found, try registration forms
+      if (!sectionData && translationData) {
+        const formKeys = Object.keys(translationData).filter(key => key.includes('_registration_form'));
+        for (const formKey of formKeys) {
+          const formData = translationData[formKey];
+          if (formData?.translations) {
+            languageData = formData.translations[currentLanguage] || formData.translations.Default;
+            if (languageData?.quickOrderForm && Array.isArray(languageData.quickOrderForm)) {
+              sectionData = languageData.quickOrderForm[0];
+              break;
+            }
+          }
+        }
+      }
+
+      if (!sectionData) {
+        return defaultValue;
+      }
+
+      return sectionData?.[field] || defaultValue;
+    } catch (error) {
+      console.warn('Error getting translated text:', error);
+      return defaultValue;
+    }
+  };
+
+
+  const {
+    displayedElements,
+    configCheckoutBtn,
+    configAddToCartBtn,
+    configChooseVariantBtn,
+  } = quickOrderFormConfig;
+
+  function calculateTotalPrice(cartItems) {
+    return cartItems.reduce((total, product) => {
+      product.variants.forEach((variant) => {
+        total += parseFloat(variant.price.amount) * variant.quantity;
+      });
+      return total;
+    }, 0);
+  }
+
+  const totalAmount = calculateTotalPrice(cartItems);
+
+  const handleCheckout = async () => {
+    const errorMessage = validateAmount(totalAmount);
+
+    if (errorMessage) {
+      showToast(errorMessage, "error", "bottom-center", 6000);
+      return;
+    }
+
+    setIsAddingToCart(true);
+
+    try {
+      const items = cartItems.flatMap((item) =>
+        item.variants.map((variant) => ({
+          merchandiseId: variant.id,
+          quantity: variant.quantity,
+        })),
+      );
+
+      const checkoutUrl = await createCart(items, [
+        {
+          key: "snap_b2b_data",
+          value: JSON.stringify({
+            variants: cartItems.flatMap(
+              (item) =>
+                (item?.variants ?? [])
+                  .filter((v) => v.price?.ruleId)
+                  ?.map((v) => ({
+                    id: v.id.split("/").pop(),
+                    pricingSettingId: v.price.ruleId,
+                    discountAmount: v.price.originalAmount - v.price.amount,
+                    // discountPercentage: v.price.originalAmount
+                    //   ? ((v.price.originalAmount - v.price.amount) /
+                    //       v.price.originalAmount) *
+                    //     100
+                    //   : 0,
+                  })) || [],
+            ),
+            currencyRate: +window.Shopify.currency.rate,
+            updatedAt: new Date().toISOString(),
+          }),
+        },
+      ]);
+
+      window.location.href = checkoutUrl;
+    } catch (error) {
+      console.log("SnapB2B: Checkout error", error);
+    } finally {
+      setIsAddingToCart(false);
+      setCartItems([]);
+    }
+  };
+
+  const handleAddToShopifyCart = async () => {
+    const errorMessage = validateAmount(totalAmount);
+
+    if (errorMessage) {
+      showToast(errorMessage, "error", "bottom-center", 6000);
+      return;
+    }
+    setIsAddingToCart(true);
+
+    // const cVariants = cartItems.flatMap(
+    //   (item) =>
+    //     (item?.variants ?? [])
+    //       .filter((v) => v.price?.ruleId)
+    //       ?.map((v) => ({
+    //         id: v.id.split("/").pop(),
+    //         pricingSettingId: v.price.ruleId,
+    //         // discountPercentage: v.price.originalAmount
+    //         //   ? ((v.price.originalAmount - v.price.amount) /
+    //         //       v.price.originalAmount) *
+    //         //     100
+    //         //   : 0,
+    //         discountAmount: v.price.originalAmount - v.price.amount,
+    //       })) || [],
+    // );
+    // addedCVariants.current.push(...cVariants);
+    // const unqCVariants = [
+    //   ...new Map(
+    //     [...addedCVariants.current, ...(window.sb2bCVariants || [])].map(
+    //       (i) => [i.id, i],
+    //     ),
+    //   ).values(),
+    // ];
+
+    // if (cVariants?.length > 0) {
+    //   await fetch(window.Shopify.routes.root + "cart/update.js?sb2b", {
+    //     method: "POST",
+    //     headers: {
+    //       "Content-Type": "application/json",
+    //     },
+    //     body: JSON.stringify({
+    //       attributes: {
+    //         snap_b2b_data: JSON.stringify({
+    //           variants: unqCVariants,
+    //           currencyRate: +window.Shopify.currency.rate,
+    //           updatedAt: new Date().toISOString(),
+    //         }),
+    //       },
+    //     }),
+    //   });
+    // }
+
+    let formData = {
+      items: cartItems.flatMap((item) =>
+        item.variants.map((variant) => ({
+          id: +variant.id.split("/").pop(),
+          quantity: variant.quantity,
+        })),
+      ),
+    };
+
+    const cartDrawer = document.querySelector("cart-drawer");
+
+    if (cartDrawer && cartDrawer.getSectionsToRender) {
+      formData.sections = cartDrawer
+        .getSectionsToRender()
+        .map((section) => section.id);
+    }
+
+    fetch("/cart/add.js", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(formData),
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        if (cartDrawer && cartDrawer.renderContents) {
+          cartDrawer.renderContents(data);
+        }
+      })
+      .catch((error) => {
+        console.log("SnapB2B: Add to cart response", error);
+      })
+      .finally(() => {
+        if (cartDrawer && cartDrawer.classList.contains("is-empty")) {
+          cartDrawer.classList.remove("is-empty");
+        }
+
+        if (!cartDrawer || !cartDrawer.getSectionsToRender) {
+          window.location.href = "/cart";
+        }
+
+        setIsAddingToCart(false);
+        setCartItems([]);
+      });
+  };
+
+  function handleAddToCart(item) {
+    if (item.variants.length === 0) {
+      setCartItems((prev) => prev.filter((e) => e.id !== item.id));
+      return;
+    }
+
+    setCartItems((prev) => {
+      const existItem = prev.find((e) => e.id === item.id);
+
+      if (existItem) {
+        // replace exist item with new item
+        return prev.map((e) => (e.id === item.id ? item : e));
+      } else {
+        return [...prev, item];
+      }
+    });
+  }
+
+  return ( <QuickOrderFormContext.Provider
+      value={{
+        displayedElements,
+        configChooseVariantBtn,
+      }}
+    >
+      <div className="sb2b__quick-order-form-container">
+        <div className="sb2b__quick-order-form-general sb2b__tw-flex sb2b__tw-flex-col sb2b__tw-gap-[16px]">
+          {/** Header **/}
+          <h2 className="sb2b__page-title-tablet sb2b__tw-hidden sb2b--heading sb2b__tw-text-nowrap">
+            {quickOrderFormConfig.title}
+          </h2>
+
+          <div className="sb2b__quick-order-form-header sb2b__tw-flex sb2b__tw-justify-between sb2b__tw-items-center sb2b__tw-gap-[16px] sb2b__tw-overflow-hidden">
+            <h2 className="sb2b__page-title-desktop sb2b--heading sb2b__tw-text-nowrap">
+              {quickOrderFormConfig.title}
+            </h2>
+
+            <div className="sb2b__group-action sb2b__tw-flex sb2b__tw-items-center sb2b__tw-justify-between sb2b__tw-gap-[16px]">
+              <div className="sb2b__block-total-cart sb2b__tw-flex sb2b__tw-justify-between sb2b__tw-items-center sb2b__tw-gap-[16px]">
+                <div className="sb2b__block-total-item-selected sb2b__tw-flex sb2b__tw-gap-[4px] sb2b__tw-text-nowrap sb2b__tw-px-[8px] sb2b__tw-py-[2px] sb2b__tw-rounded-[8px] sb2b__tw-bg-[#E0F0FF] sb2b__tw-text-[#00527C]">
+                  <p className="sb2b__tw-text-[12px] sb2b__tw-font-[550] sb2b__tw-leading-[16px]">
+                    {(() => {
+                      const totalQuantity = cartItems
+                        .flatMap((item) => item.variants)
+                        .reduce((total, variant) => total + variant.quantity, 0);
+                      return (
+                        <>
+                          {/* {totalQuantity} */}
+                          <span className="sb2b__tw-ml-[2px]">
+                            {(() => {
+                              const template = getTranslatedText('itemsSelected', '{Count} item(s) selected');
+                              return template.replace('{Count}', totalQuantity);
+                            })()}
+                          </span>
+                        </>
+                      );
+                    })()}
+                  </p>
+                </div>
+
+                <hr className="sb2b__hr sb2b__tw-w-[1px] sb2b__tw-h-[24px] sb2b__tw-bg-[#C2C2C2]" />
+
+                <div className="sb2b__block-cart-total sb2b__tw-flex sb2b__tw-items-center sb2b__tw-gap-[16px]">
+                  <p className="sb2b__title-cart-total sb2b--sub-text sb2b__tw-text-nowrap">
+                    {getTranslatedText('cartTotal', 'Cart total:')}
+                  </p>
+                  <p className="sb2b__price-cart-total sb2b--heading">
+                    {shopifyFormatCurrency(totalAmount * 100, moneyFormat)}
+                  </p>
+                </div>
+              </div>
+
+              <div className="sb2b__block-cart-checkout sb2b__tw-flex sb2b__tw-items-center sb2b__tw-justify-between sb2b__tw-gap-[8px]">
+                <button
+                  className="sb2b__btn-add-to-cart sb2b__tw-flex sb2b__tw-justify-center sb2b__tw-items-center hover:sb2b__tw-contrast-[0.9] disabled:sb2b__tw-opacity-50 disabled:sb2b__tw-cursor-not-allowed active:sb2b__tw-scale-[0.95] active:sb2b__tw-shadow-inner sb2b__tw-ml-[1px] sb2b__tw-overflow-hidden"
+                  disabled={
+                    isAddingToCart ||
+                    cartItems
+                      .flatMap((item) => item.variants)
+                      .reduce(
+                        (total, variant) => total + variant.quantity,
+                        0,
+                      ) === 0 ||
+                    cartErrors.length > 0
+                  }
+                  style={{
+                    backgroundColor: configAddToCartBtn.buttonColor,
+                    color: configAddToCartBtn.textColor,
+                    borderRadius: configAddToCartBtn.buttonRadius,
+                  }}
+                  onClick={handleAddToShopifyCart}
+                >
+                  <span className="sb2b__tw-inline-flex">
+                    <CartIcon />
+                  </span>
+
+                  <p className="sb2b--sub-heading" style={{ color: "inherit" }}>
+                    {isAddingToCart ? getTranslatedText('adding', 'Adding...') : getTranslatedText('addToCart', 'Add to cart')}
+                  </p>
+                </button>
+
+                {isDisplayColumn("checkoutBtn") && !isShowCustomBtn() && (
+                  <button
+                    className="sb2b__btn-checkout sb2b__tw-flex sb2b__tw-justify-center sb2b__tw-items-center hover:sb2b__tw-contrast-[0.9] disabled:sb2b__tw-opacity-50 disabled:sb2b__tw-cursor-not-allowed active:sb2b__tw-scale-[0.95] active:sb2b__tw-shadow-inner sb2b__tw-overflow-hidden"
+                    disabled={
+                      isAddingToCart ||
+                      cartItems
+                        .flatMap((item) => item.variants)
+                        .reduce(
+                          (total, variant) => total + variant.quantity,
+                          0,
+                        ) === 0 ||
+                      cartErrors.length > 0
+                    }
+                    style={{
+                      backgroundColor: configCheckoutBtn.buttonColor,
+                      color: configCheckoutBtn.textColor,
+                      borderRadius: configCheckoutBtn.buttonRadius,
+                    }}
+                    onClick={handleCheckout}
+                  >
+                    <span className="sb2b__tw-inline-flex">
+                      <CheckoutIcon />
+                    </span>
+                    <span
+                      className="sb2b--sub-heading"
+                      style={{ color: "inherit" }}
+                    >
+                      {getTranslatedText('checkout', 'Checkout')}
+                    </span>
+                  </button>
+                )}
+
+                {isShowCustomBtn() && isDisplayColumn("checkoutBtn") && (
+                  <CheckoutBtn4Walkers
+                    cartItems={cartItems}
+                    isAddingToCart={isAddingToCart}
+                    translations={{
+                      checkout: getTranslatedText('checkout', 'Checkout')
+                    }}
+                    configCheckoutBtn={configCheckoutBtn}
+                    onClick={handleCheckout}
+                    moneyFormat={moneyFormat}
+                  />
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/** Filter / Search Action **/}
+          <div
+            className={`sb2b__quick-order-form-filter-search sb2b__tw-block ${quickOrderFormConfig.applyProductType === "SPECIFIC_COLLECTIONS" && "sb2b__tw-grid md:sb2b__tw-grid-cols-[3.4fr_8.7fr] sb2b__tw-gap-[16px]"}`}
+          >
+            {/* Choose Collection */}
+            {quickOrderFormConfig.applyProductType ===
+              "SPECIFIC_COLLECTIONS" && (
+              <div className="sb2b__quick-order-form-choose-collection sb2b__tw-relative">
+                <select
+                  className="sb2b--text sb2b__tw-font-[450] sb2b__tw-relative"
+                  style={{ cursor: "pointer" }}
+                  onChange={(e) => {
+                    setSelectedCollection(e.target.value);
+                  }}
+                >
+                  {collections.map((item) => {
+                    return (
+                      <option value={item.id} key={item.id}>
+                        {item.title}
+                      </option>
+                    );
+                  })}
+                </select>
+
+                <button
+                  className="sb2b__btn-select sb2b__tw-bg-transparent sb2b__tw-inline-flex sb2b__tw-w-fit sb2b__tw-border-none sb2b__tw-outline-0 sb2b__tw-bg-none sb2b__tw-p-0 hover:sb2b__tw-cursor-pointer sb2b__tw-absolute sb2b__tw-top-[50%] sb2b__tw-right-0 sb2b__tw-translate-x-[-50%] sb2b__tw-translate-y-[-50%] sb2b__tw-pointer-events-none"
+                  type="button"
+                ></button>
+              </div>
+            )}
+
+            {/* SearchBar */}
+            <div className="sb2b__quick-order-form-search-product">
+              <form
+                className="sb2b__block-search sb2b__tw-flex sb2b__tw-flex-[2] sb2b__tw-justify-start sb2b__tw-items-center sb2b__tw-gap-[16px] sb2b__tw-px-[16px] sb2b__tw-py-[8.5px] sb2b__tw-border sb2b__tw-border-solid sb2b__tw-border-[#C2C2C2] sb2b__tw-bg-[#fdfdfd] sb2b__tw-rounded-[8px]"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  setSearchValue(searchText);
+                }}
+              >
+                <button
+                  className="sb2b__btn-search sb2b__tw-inline-flex sb2b__tw-w-fit sb2b__tw-bg-transparent sb2b__tw-border-none sb2b__tw-outline-0 sb2b__tw-bg-none sb2b__tw-p-0 hover:sb2b__tw-cursor-pointer"
+                  type="submit"
+                ></button>
+
+                <input
+                  className="sb2b__input-search sb2b--text sb2b__tw-font-[450] sb2b__tw-border-none sb2b__tw-text-[#323232] sb2b__tw-w-full"
+                  type="search"
+                  placeholder={getTranslatedText('searchProduct', 'Search product')}
+                  // autoFocus
+                  onChange={(e) => {
+                    setSearchText(e.target.value);
+                  }}
+                />
+              </form>
+            </div>
+          </div>
+
+          {/** Table List Product **/}
+          {!isFetchingProducts ? (
+            <div className="sb2b__quick-order-form-table-list-product sb2b__tw-block">
+              {products.length > 0 ? (
+                <table className="sb2b__qof__table-list-product sb2b__tw-table sb2b__tw-m-auto sb2b__tw-w-full sb2b__tw-outline-none sb2b__tw-border-none sb2b__tw-border-collapse sb2b__tw-bg-white sb2b__tw-z-[1]">
+                  <thead>
+                    <tr>
+                      {isDisplayColumn("productImage") && (
+                        <th className="sb2b__td-small-hide">
+                          <p className="sb2b--title-table">{getTranslatedText('image', 'Image')}</p>
+                        </th>
+                      )}
+
+                      <th className="sb2b__td-small-hide">
+                        <p className="sb2b--title-table">{getTranslatedText('productName', 'Product name')}</p>
+                      </th>
+
+                      <th className="sb2b__tw-hidden sb2b__td-product-name-visible">
+                        <p className="sb2b--title-table">{getTranslatedText('productName', 'Product')}</p>
+                      </th>
+
+                      {isDisplayColumn("stock") && (
+                        <th className="sb2b__td-small-hide">
+                          <p className="sb2b--title-table">{getTranslatedText('stock', 'Stock')}</p>
+                        </th>
+                      )}
+
+                      {isDisplayColumn("originalPrice") && (
+                        <th className="sb2b__th-original-price sb2b__tw-ml-auto sb2b__tw-min-w-[145px]">
+                          <p className="sb2b--title-table">{getTranslatedText('originalPrice', 'Original price')}</p>
+                        </th>
+                      )}
+
+                      {isDisplayColumn("price") && (
+                        <th className="sb2b__th-price">
+                          <p className="sb2b--title-table">{getTranslatedText('price', 'Price')}</p>
+                        </th>
+                      )}
+
+                      {isDisplayColumn("sku") && (
+                        <th className="sb2b__td-small-hide">
+                          <p className="sb2b--title-table">{getTranslatedText('productSKU', 'Product SKU')}</p>
+                        </th>
+                      )}
+
+                      <th className="sb2b__td-small-hide">
+                        <p className="sb2b--title-table">{getTranslatedText('quantity', 'Quantity')}</p>
+                      </th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    <ProductList
+                      quickOrderFormConfig={quickOrderFormConfig}
+                      b2bPricingConfig={b2bPricingConfig}
+                      moneyFormat={moneyFormat}
+                      cartItems={cartItems}
+                      products={products}
+                      cartErrors={cartErrors}
+                      translations={{
+                        chooseVariant: getTranslatedText('chooseVariant', 'Choose variant'),
+                        outOfStock: getTranslatedText('outOfStock', 'Out of stock'),
+                        available: getTranslatedText('available', 'Available'),
+                        loading: getTranslatedText('loading', 'Loading'),
+                        noResultsTitle: getTranslatedText('noResultsTitle', 'No results title'),
+                        noResultsSubtitle: getTranslatedText('noResultsSubtitle', 'No results match your search criteria'),
+                        image: getTranslatedText('image', 'Image'),
+                        productName: getTranslatedText('productName', 'Product name'),
+                        stock: getTranslatedText('stock', 'Stock'),
+                        originalPrice: getTranslatedText('originalPrice', 'Original price'),
+                        price: getTranslatedText('price', 'Price'),
+                        productSKU: getTranslatedText('productSKU', 'Product SKU'),
+                        quantity: getTranslatedText('quantity', 'Quantity'),
+                        selectVariant: getTranslatedText('selectVariant', 'Select variant'),
+                        variant: getTranslatedText('variant', 'Variant'),
+                        total: getTranslatedText('total', 'Total:'),
+                        cancel: getTranslatedText('cancel', 'Cancel'),
+                        removeAll: getTranslatedText('removeAll', 'Remove all'),
+                        previous: getTranslatedText('previous', 'Previous'),
+                        next: getTranslatedText('next', 'Next'),
+                        variantsSelected: getTranslatedText('variantsSelected', '{Count} variant(s) selected'),
+                        minQuantity: getTranslatedText('minQuantity', 'You need to buy at least {min}'),
+                        maxQuantity: getTranslatedText('maxQuantity', 'You can only buy up to {max_amount}'),
+                        minAmount: getTranslatedText('minAmount', 'You need to spend at least {min_amount}'),
+                        maxAmount: getTranslatedText('maxAmount', 'You can only spend up to {max_amount}'),
+                      }}
+                      onAddToCart={(item) => {
+                        handleAddToCart(item);
+                      }}
+                      onChooseVariants={(productId) => {
+                        const product = products.find(
+                          ({ node }) => node.id === productId,
+                        ).node;
+
+                        setProduct(product);
+
+                        setIsShowProductModal(true);
+                      }}
+                    />
+                  </tbody>
+                </table>
+              ) : (
+                <EmptyStateTable translations={{
+                  noResultsTitle: getTranslatedText('noResultsTitle', 'No results available'),
+                  noResultsSubtitle: getTranslatedText('noResultsSubtitle', 'No results match your search criteria'),
+                }} />
+              )}
+            </div>
+          ) : (
+            <SpinLoading translations={{
+              loading: getTranslatedText('loading', 'Loading...'),
+            }} />
+          )}
+
+          {/** Pagination **/}
+          <div className="sb2b__quick-order-form-pagination">
+            <PaginationQuickOrderFormTableProduct
+              applyProductType={quickOrderFormConfig.applyProductType}
+              products={products}
+              pageInfo={pageInfo}
+              onNextPage={nextPage}
+              onPrevPage={prevPage}
+              translations={{
+                previous: getTranslatedText('previous', 'Previous'),
+                next: getTranslatedText('next', 'Next'),
+              }}
+            />
+          </div>
+
+          {/** Copyright **/}
+          <CopyRight />
+        </div>
+      </div>
+
+      {/** Product Variant Modal **/}
+      {isShowProductModal && (
+        <ProductVariantModal
+          moneyFormat={moneyFormat}
+          cartItems={cartItems}
+          isModalOpen={isShowProductModal}
+          product={product}
+          translations={{
+            confirm: getTranslatedText('confirm', 'Confirm'),
+            outOfStock: getTranslatedText('outOfStock', 'Out of stock'),
+            available: getTranslatedText('available', 'Available'),
+            loading: getTranslatedText('loading', 'Loading'),
+            noResultsTitle: getTranslatedText('noResultsTitle', 'No results title'),
+            noResultsSubtitle: getTranslatedText('noResultsSubtitle', 'No results match your search criteria'),
+            image: getTranslatedText('image', 'Image'),
+            productName: getTranslatedText('productName', 'Product name'),
+            stock: getTranslatedText('stock', 'Stock'),
+            originalPrice: getTranslatedText('originalPrice', 'Original price'),
+            price: getTranslatedText('price', 'Price'),
+            productSKU: getTranslatedText('productSKU', 'Product SKU'),
+            quantity: getTranslatedText('quantity', 'Quantity'),
+            selectVariant: getTranslatedText('selectVariant', 'Select variant'),
+            variant: getTranslatedText('variant', 'Variant'),
+            total: getTranslatedText('total', 'Total:'),
+            cancel: getTranslatedText('cancel', 'Cancel'),
+            removeAll: getTranslatedText('removeAll', 'Remove all'),
+            previous: getTranslatedText('previous', 'Previous'),
+            next: getTranslatedText('next', 'Next'),
+            variantsSelected: getTranslatedText('variantsSelected', '{Count} variant(s) selected'),
+            minQuantity: getTranslatedText('minQuantity', 'You need to buy at least {min}'),
+            maxQuantity: getTranslatedText('maxQuantity', 'You can only buy up to {max_amount}'),
+            minAmount: getTranslatedText('minAmount', 'You need to spend at least {min_amount}'),
+            maxAmount: getTranslatedText('maxAmount', 'You can only spend up to {max_amount}'),
+          }}
+          onCancel={() => {
+            setIsShowProductModal(false);
+          }}
+          onAddToCart={(item) => {
+            handleAddToCart(item);
+            setIsShowProductModal(false);
+          }}
+        />
+      )}
+    </QuickOrderFormContext.Provider>
+  );
+}

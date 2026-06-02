@@ -1,0 +1,65 @@
+# Cursor Rules for snap-b2b Project
+
+## Commit Message Rules
+
+When generating commit messages, follow these rules based on which folders are modified:
+
+### 1. Changes in `/extensions` folder only:
+- Commit message MUST contain `deploy-extension`
+- Format: `deploy-extension/description`
+- Example: `deploy-extension/update-storefront`
+
+### 2. Changes in folders other than `/extensions`:
+- Commit message MUST contain `deploy-admin`
+- Format: `deploy-admin/description`
+- Example: `deploy-admin/fix-authentication`
+
+### 3. Changes in both `/extensions` AND other folders:
+- Commit message MUST contain BOTH `deploy-admin` AND `deploy-extension`
+- Format: `deploy-admin/deploy-extension/description`
+- Example: `deploy-admin/deploy-extension/update-ui-components`
+
+## Implementation Guidelines
+
+- Always check which folders have been modified before generating a commit message
+- The deploy prefix should be the first part of the commit message
+- Use descriptive text after the deploy prefix to explain what was changed
+- Keep commit messages concise but informative
+- Use kebab-case for multi-word descriptions
+
+## Examples
+
+### Extensions only changes:
+```
+deploy-extension/add-product-reviews
+deploy-extension/fix-checkout-validation
+deploy-extension/update-discount-logic
+```
+
+### Admin/other changes:
+```
+deploy-admin/update-user-authentication
+deploy-admin/fix-database-migration
+deploy-admin/improve-api-performance
+```
+
+### Mixed changes:
+```
+deploy-admin/deploy-extension/refactor-shared-components
+deploy-admin/deploy-extension/update-configuration
+deploy-admin/deploy-extension/fix-cross-platform-bug
+```
+
+## Code Comment Rules
+
+- ALL code comments MUST be written in English only
+- This rule applies regardless of what language the user asks questions in
+- Use clear, descriptive English comments for functions, complex logic, and important code sections
+- Follow standard English commenting conventions for the respective programming language
+
+## Additional Rules
+
+- Always analyze the git diff to determine which folders were modified
+- If unsure about folder changes, ask for clarification
+- Prioritize clarity and consistency in commit messages
+- Follow conventional commit format after the deploy prefix when appropriate 

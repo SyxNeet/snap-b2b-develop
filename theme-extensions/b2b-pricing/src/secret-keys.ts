@@ -1,0 +1,1 @@
+export const lqDataKey = "camxem";

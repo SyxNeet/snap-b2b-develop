@@ -1,0 +1,34 @@
+.blockPromotionBanner {
+  container-type: inline-size;
+  container-name: BlockPromotionBanner;
+}
+@container BlockPromotionBanner (min-width: 309px) {
+  .imgPromotionBanner {
+    height: 50px;
+  }
+}
+@container BlockPromotionBanner (min-width: 364px) {
+  .imgPromotionBanner {
+    height: 59px;
+  }
+}
+@container BlockPromotionBanner (min-width: 415px) {
+  .imgPromotionBanner {
+    height: 67px;
+  }
+}
+@container BlockPromotionBanner (min-width: 469px) {
+  .imgPromotionBanner {
+    height: 76px;
+  }
+}
+@container BlockPromotionBanner (min-width: 725px) {
+  .imgPromotionBanner {
+    height: 117px;
+  }
+}
+@container BlockPromotionBanner (min-width: 950px) {
+  .imgPromotionBanner {
+    height: 153px;
+  }
+}

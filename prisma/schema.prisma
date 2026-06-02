@@ -1,0 +1,636 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Note that some adapters may set a maximum length for the String type by default, please ensure your strings are long
+// enough when changing adapters.
+// See https://www.prisma.io/docs/orm/reference/prisma-schema-reference#string for more information
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Session {
+  id            String    @id
+  shop          String
+  state         String
+  isOnline      Boolean   @default(false)
+  scope         String?
+  expires       DateTime?
+  accessToken   String
+  userId        BigInt?
+  firstName     String?
+  lastName      String?
+  email         String?
+  accountOwner  Boolean   @default(false)
+  locale        String?
+  collaborator  Boolean?  @default(false)
+  emailVerified Boolean?  @default(false)
+}
+
+model Merchant {
+  id                     Int               @id @default(autoincrement())
+  shop                   String            @unique
+  email                  String
+  name                   String?
+  shopOwner              String?
+  phoneNumber            String?
+  country                String?
+  timezone               String?
+  currency               String?
+  isInstall              Boolean?
+  installAt              DateTime?
+  uninstallAt            DateTime?
+  reinstallAt            DateTime?
+  subscriptionPlan       SubscriptionPlan? @default(free)
+  shopifyPlan            String?
+  approveCharge          Boolean?
+  crispEmails            String[]
+  storefrontAccessToken  String?
+  klaviyoApiKey          String?
+  enableCopyright        Boolean           @default(true)
+  isReview               Boolean           @default(false)
+  emailCount             Int               @default(0)
+  emailCountResetDate    DateTime          @default(now())
+  createdAt              DateTime          @default(now())
+  updatedAt              DateTime          @updatedAt
+  cartTransformId        String?
+  otherSettings          Json?
+  hasCustomization       Boolean?          @default(false)
+  hasPricingInstalled    Boolean?          @default(false)
+  automaticDiscountAppId String?
+  netTermSettingCount    Int               @default(0)
+  hasUpgradeToPaidPlan   Boolean?          @default(false)
+  hasDowngradeYearly     Boolean?          @default(false)
+  trackingClaimOffer     Boolean?          @default(false)
+  hasClaimOffer          Boolean?          @default(false)
+}
+
+model Subscription {
+  id               String    @id
+  shop             String
+  name             String
+  status           String
+  test             Boolean
+  trialDays        Int
+  currentPeriodEnd DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+}
+
+enum SubscriptionPlan {
+  free
+  freeV0
+  subscription
+  subscriptionV0
+}
+
+enum CustomerType {
+  ALL_CUSTOMERS
+  LOGGED_IN_CUSTOMERS
+  NON_LOGGED_IN_CUSTOMERS
+  CUSTOMER_TAGS
+  SPECIFIC_CUSTOMERS
+  CUSTOMER_SEGMENTS
+}
+
+enum ApplyMarketsType {
+  ALL_MARKETS
+  SPECIFIC_MARKETS
+}
+
+enum B2BPricingType {
+  PRICE_RULE
+  PRICE_LIST
+}
+
+enum ApplyProductType {
+  ALL_PRODUCTS
+  SPECIFIC_PRODUCTS
+  SPECIFIC_COLLECTIONS
+  ONLY_B2B_PRICING
+}
+
+enum PriceDisplayType {
+  SHOW_NEW_PRICE
+  SHOW_NEW_PRICE_AND_COMPARE_AT_PRICE
+  SHOW_NEW_PRICE_AND_ORIGINAL_PRICE
+}
+
+model SettingB2BPricing {
+  id                 Int               @id @default(autoincrement())
+  shop               String
+  name               String
+  priority           Int
+  applyCustomerType  CustomerType?
+  applyCustomerValue String[]
+  applyMarketsType   ApplyMarketsType?
+  applyMarketsValue  String[]
+  b2bPricingType     B2BPricingType?
+  b2bPricingSetting  Json?
+  applyProductType   ApplyProductType?
+  applyProductValue  Json?
+  priceDisplayType   PriceDisplayType?
+  startDate          DateTime?
+  endDate            DateTime?
+  lastStartDate      DateTime?
+  lastEndDate        DateTime?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  // Field added more for feature Quantity break
+  settingB2BPricingType  SettingB2BPricingType  @default(B2B_PRICE)
+  message                String?
+  description            String?
+  applyCustomerValueJson Json?
+  isExcludeCustomer      Boolean?               @default(false)
+  excludeCustomerOption  ExcludeCustomerOption?
+  excludeCustomerValue   Json?
+  discountRanges         Json?
+  combinations           Json?
+  tableSetting           Json?
+  isSetQuantityTo        Boolean?               @default(false)
+  isExcludeProducts      Boolean?               @default(false)
+  excludeProductOption   ExcludeProductOption?
+  excludeProductsValue   Json?
+
+  @@unique([shop, priority])
+  
+  @@index([shop, settingB2BPricingType, startDate, endDate], name: "idx_shop_type_dates")
+  @@index([shop, settingB2BPricingType, priority], name: "idx_shop_type_priority")
+}
+
+enum ExcludeProductOption {
+  SPECIFIC_PRODUCTS
+  SPECIFIC_COLLECTIONS
+}
+
+enum ExcludeCustomerOption {
+  SPECIFIC_CUSTOMERS
+  CUSTOMER_TAGS
+}
+
+enum SettingB2BPricingType {
+  B2B_PRICE
+  QUANTITY_BREAK
+}
+
+model RegistrationForm {
+  id                 Int       @id @default(autoincrement())
+  shop               String
+  status             Boolean   @default(true)
+  template           String?
+  title              String    @default("")
+  subTitle           String?
+  formName           String
+  ctaButton          String
+  previosButton      String?
+  nextButton         String?
+  handle             String?
+  approval           Approval
+  exemptTax          ExemptTax
+  submitMessage      String
+  autoTag            Boolean   @default(false)
+  customerTag        String?
+  questions          Json
+  rules              Json
+  appearanceSettings Json?
+  pageId             String?
+  lastStatus         Boolean?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+}
+
+model B2bCustomer {
+  id        Int                @id @default(autoincrement())
+  shop      String
+  email     String
+  answers   Json?
+  status    RegistrationStatus @default(pending)
+  form      Json
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+
+  @@unique([shop, email])
+}
+
+model B2bEmail {
+  id        Int          @id @default(autoincrement())
+  shop      String
+  type      B2bEmailType
+  status    Boolean      @default(true)
+  subject   String
+  body      String
+  to        String[]
+  cc        String[]
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  @@unique([shop, type])
+}
+
+model QuickOrderForm {
+  id                     Int              @id @default(autoincrement())
+  shop                   String?          @unique
+  status                 Boolean          @default(true)
+  title                  String           @default("")
+  applyProductType       ApplyProductType
+  applyProductValue      Json
+  selectedProductCustom  Json?
+  selectPricingRule      Json?
+  productsPerPage        Int
+  displayedElements      String[]
+  quantityRule           Json?
+  orderValueRule         Json?
+  configCheckoutBtn      Json
+  configAddToCartBtn     Json
+  configChooseVariantBtn Json
+  translations           Json?
+  applyToSegments        Json?
+  pageId                 String?
+}
+
+model B2BOrder {
+  id        String    @id @default(uuid())
+  shop      String
+  order_id  String
+  revenue   Float     @default(0)
+  currency  String?
+  createdAt DateTime? @default(now())
+  updatedAt DateTime? @updatedAt
+
+  @@index([shop])
+}
+
+model SettingHidePrice {
+  id        Int      @id @default(autoincrement())
+  shop      String   @unique
+  setting   Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum Approval {
+  auto
+  manual
+}
+
+enum ExemptTax {
+  yes
+  no
+}
+
+enum RegistrationStatus {
+  pending
+  approved
+  rejected
+}
+
+enum B2bEmailType {
+  B1
+  B2
+  B3
+  B4
+}
+
+model SettingUnitPrice {
+  id                String                           @id @default(uuid())
+  shop              String
+  productId         String
+  productTitle      String
+  productImageUrl   String
+  numberOfUnits     Decimal
+  unitOfMeasurement String
+  productVariants   SettingProductVariantUnitPrice[]
+  createdAt         DateTime                         @default(now())
+  updatedAt         DateTime                         @updatedAt
+}
+
+model SettingProductVariantUnitPrice {
+  id                 String           @id @default(uuid())
+  variantId          String
+  title              String
+  numberOfUnits      Decimal
+  unitOfMeasurement  String
+  priceFormat        String
+  settingUnitPriceId String
+  settingUnitPrice   SettingUnitPrice @relation(fields: [settingUnitPriceId], references: [id], onDelete: Cascade)
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+}
+
+model SystemSetting {
+  id    Int              @id @default(autoincrement())
+  key   SystemSettingKey
+  value String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum SystemSettingKey {
+  PAID_PLAN_DEPLOY_DATE
+}
+
+model SettingTaxDisplay {
+  id             Int      @id @default(autoincrement())
+  shop           String
+  status         Boolean  @default(true)
+  name           String
+  priority       Int
+  applyCustomers Json
+  applyProducts  Json
+  taxDisplay     Json
+  applyFor       String[]
+  includeTaxInPrice  Boolean @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([shop, priority])
+}
+
+model SettingTaxRate {
+  id        Int    @id @default(autoincrement())
+  shop      String @unique
+  countries Json
+}
+
+// Tax exemption rules (VAT exempt, apply to customers, etc.)
+model SettingTaxExempt {
+  id         Int      @id @default(autoincrement())
+  shop       String
+  status     Boolean  @default(true)
+  name       String
+  priority   Int      @default(0)
+  applyCustomers Json  // { type, tagValue, customerValue, segmentIds, excludeCustomers }
+  config     Json     // addDiscountToExcludeTax, vatApis, autoAddTags, vatExemptOnCart, euCountries, etc.
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([shop, priority])
+}
+
+// Shipping Rate Rule Enums
+enum ShippingApplyCustomerType {
+  ALL_CUSTOMERS
+  LOGGED_IN_CUSTOMERS
+  NON_LOGGED_IN_CUSTOMERS
+  SPECIFIC_CUSTOMERS
+  CUSTOMER_HAS_TAGS
+}
+
+enum ShippingRateBaseOn {
+  QUANTITY_RANGE
+  AMOUNT_RANGE
+  WEIGHT_RANGE
+}
+
+enum RateCalculationType {
+  PERCENTAGE
+  AMOUNT
+}
+
+enum WeightUnit {
+  kg
+  g
+  lb
+  oz
+}
+
+// Shipping Rate Rule Models
+model ShippingRule {
+  id                           Int                         @id @default(autoincrement())
+  shop                         String
+  name                         String
+  priority                     Int
+  baseOn                       ShippingRateBaseOn
+  applyToCustomerType          ShippingApplyCustomerType
+  applyToCustomerValue         Json // Array of customer IDs or tags
+  limitAppliedInTotal          Boolean                     @default(false)
+  limitAppliedInTotalValue     String?
+  limitAppliedPerCustomer      Boolean                     @default(false)
+  limitAppliedPerCustomerValue String?
+  startDate                    DateTime
+  endDate                      DateTime?
+  createdAt                    DateTime                    @default(now())
+  updatedAt                    DateTime                    @updatedAt
+  totalUsageCount              Int                         @default(0)
+  // Relationships
+  rateRanges                   ShippingRateRange[]
+  customerUsages               ShippingRuleCustomerUsage[] // Usage theo customer
+
+  @@unique([shop, priority])
+}
+
+model ShippingRuleCustomerUsage {
+  id             Int      @id @default(autoincrement())
+  shop           String
+  shippingRuleId Int
+  customerId     String // Shopify customer ID
+  usageCount     Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  // Relationships
+  shippingRule ShippingRule @relation(fields: [shippingRuleId], references: [id], onDelete: Cascade)
+
+  @@unique([shop, shippingRuleId, customerId])
+  @@index([shop, customerId])
+  @@index([shippingRuleId])
+}
+
+model ShippingRateRange {
+  id              Int                 @id @default(autoincrement())
+  shippingRuleId  Int
+  from            Float
+  to              Float
+  rateCalculation RateCalculationType
+  value           Float
+  unit            WeightUnit? // Only for weight-based rules
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  // Relationships
+  shippingRule ShippingRule @relation(fields: [shippingRuleId], references: [id], onDelete: Cascade)
+
+  @@index([shippingRuleId])
+}
+
+enum NetTermApplyCustomerOption {
+  LOGGED_IN_CUSTOMERS
+  SPECIFIC_CUSTOMERS
+  CUSTOMER_TAGS
+}
+
+enum NetTermApplyProductOption {
+  ALL_PRODUCTS
+  SPECIFIC_PRODUCTS
+  SPECIFIC_COLLECTIONS
+}
+
+enum NetTermConditionType {
+  MIN_ORDER_AMOUNT
+  MAX_ORDER_AMOUNT
+  MIN_ORDER_QUANTITY
+  MAX_ORDER_QUANTITY
+}
+
+enum NetTermApplyNetTermWithinOption {
+  DUE_ON_RECEIPT
+  DUE_ON_FULFILLMENT
+  WITHIN_7_DAYS
+  WITHIN_15_DAYS
+  WITHIN_30_DAYS
+  WITHIN_60_DAYS
+  WITHIN_90_DAYS
+  DUE_ON_SPECIFIC_DAY_OF_MONTH
+  CUSTOM
+}
+
+enum NetTermStatus {
+  ACTIVE
+  INACTIVE
+}
+
+model NetTerm {
+  id                       Int                             @id @default(autoincrement())
+  shop                     String
+  name                     String
+  priority                 Int
+  applyCustomerOptions     NetTermApplyCustomerOption
+  applyCustomerValue       Json?
+  applyProductOption       NetTermApplyProductOption
+  applyProductValue        Json?
+  conditionType            NetTermConditionType
+  conditionValue           Decimal
+  applyNetTermWithinOption NetTermApplyNetTermWithinOption
+  applyNetTermWithinValue  Json?
+  isAutoAddTagOrders       Boolean
+  orderTag                 String
+  isAutoSendInvoice        Boolean
+  formName                 String
+  formFields               Json
+  status                   NetTermStatus                   @default(ACTIVE)
+  createdAt                DateTime                        @default(now())
+  updatedAt                DateTime                        @updatedAt
+}
+
+// Auto Tag Rule Enums
+enum AutoTagStatus {
+  ACTIVE
+  INACTIVE
+}
+
+// Auto Tag Rule Model - Simplified with JSON fields
+model AutoTagRule {
+  id          Int           @id @default(autoincrement())
+  shop        String
+  ruleName    String
+  priority    Int
+  eventStart  String // customer_created, order_created, etc.
+  combination String        @default("AND") // AND or OR
+  conditions  Json // Array of condition objects
+  actions     Json // Array of action objects
+  status      AutoTagStatus @default(ACTIVE)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@unique([shop, priority])
+  @@index([shop])
+}
+
+model AutoTagRuleActionJob {
+  id                  String    @id @default(cuid())
+  shop                String
+  resourceId          String // Determine this action will be applied to which resource
+  actionType          String?
+  actionValue         String? //
+  scheduleActionType  String?
+  scheduleActionValue String? //
+  runAt               DateTime?
+  status              String    @default("pending")
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+}
+
+model B2BTranslation {
+  id           Int      @id @default(autoincrement())
+  shop         String
+  language     Json // Array of language codes
+  translations Json // Translation data structure
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([shop])
+}
+
+// New table for registration form translations and other types
+model TranslationData {
+  id           String   @id @default(cuid())
+  shop         String
+  resourceId   String // ID of the resource being translated (form ID, product ID, etc.)
+  resourceType String // Type of resource: "registration_form", "product", etc.
+  language     Json // Array of language codes
+  translations Json // Translation data structure
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([shop, resourceId, resourceType])
+  @@index([shop])
+  @@index([resourceType])
+}
+
+enum LimitLevel {
+  PER_VARIANT
+  PER_PRODUCT
+  PER_ORDER
+}
+
+enum LimitType {
+  MIN_ORDER_QUANTITY
+  MAX_ORDER_QUANTITY
+  MIN_ORDER_AMOUNT
+  MAX_ORDER_AMOUNT
+}
+
+model OrderLimit {
+  id                    Int                   @id @default(autoincrement())
+  shop                  String
+  name                  String
+  priority              Int
+  isActive              Boolean               @default(true)
+  applyCustomerType     CustomerType
+  applyCustomerValue    Json?
+  excludeCustomers      Boolean               @default(false)
+  excludeCustomerOption ExcludeCustomerOption
+  excludeCustomerValue  Json?
+  applyProductType      ApplyProductType
+  applyProductValue     Json?
+  excludeProducts       Boolean               @default(false)
+  excludeProductOption  ExcludeProductOption
+  excludeProductValue   Json?
+  limitLevel            LimitLevel
+  limitType             LimitType
+  limitValue            Decimal               @db.Decimal(15, 2)
+  warningIcon           String?
+  warningMessage        String?
+  backgroundColor       String?
+  textColor             String?
+  textSize              Int
+  createdAt             DateTime              @default(now())
+  updatedAt             DateTime              @updatedAt
+}
+
+model VatVerificationCache {
+  id         Int      @id @default(autoincrement())
+  vatNumber  String
+  countryIso String   @db.VarChar(2)
+  valid      Boolean
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([vatNumber, countryIso])
+}

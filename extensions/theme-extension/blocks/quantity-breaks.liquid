@@ -1,0 +1,28 @@
+
+
+
+<!-- Load CSS -->
+<link type="text/css" href="{{ 'quantity-break.css' | asset_url }}" rel="stylesheet">
+
+<!-- Load React and ReactDOM -->
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js" defer></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" defer></script>
+<script defer src="{{ 'quantity-breaks-react.js' | asset_url }}"></script>
+<!-- Container for React component -->
+
+
+
+
+{% if request.page_type == 'product' %}
+  <div id="quantity-breaks-container" class="quantity-breaks-container">
+    <!-- React component will be rendered here -->
+  </div>
+{% endif %}
+
+{% schema %}
+{
+  "name": "Quantity Breaks",
+  "target": "section",
+  "settings": []
+}
+{% endschema %}

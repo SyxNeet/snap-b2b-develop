@@ -1,0 +1,3 @@
+.Polaris-TextField--multiline > .Polaris-TextField__Input {
+  overflow: hidden !important;
+}

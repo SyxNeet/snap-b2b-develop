@@ -1,0 +1,465 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* CSS Custom Properties for dynamic styling - matching admin defaults */
+.quantity-breaks-container {
+  /* Default values - matching admin preview defaults */
+  --qb-header-bg-color: #F6F6F7;
+  --qb-header-text-color: #000000;
+  --qb-header-text-align: center;
+  --qb-header-text-size: 16px;
+  --qb-table-bg-color: #FFFFFF;
+  --qb-table-text-color: #303030;
+  --qb-table-hover-bg-color: #f5f5f5;
+  --qb-table-hover-text-color: #303030;
+  --qb-border-radius: 0px;
+  --qb-border-width: 1px;
+  --qb-border-color: #E1E3E5;
+  --qb-border-style: solid;
+}
+
+/* Custom styles for quantity breaks table */
+.quantity-breaks-container {
+  @apply qb-w-full;
+}
+
+.quantity-breaks-table {
+  @apply qb-w-full qb-overflow-hidden;
+  background-color: var(--qb-table-bg-color);
+  border-radius: var(--qb-border-radius);
+  border: var(--qb-border-width) var(--qb-border-style) var(--qb-border-color);
+  overflow: hidden;
+}
+
+/* Grid-based header styling to match admin exactly */
+.quantity-breaks-header {
+  background-color: var(--qb-header-bg-color);
+  color: var(--qb-header-text-color);
+  border-top-left-radius: var(--qb-border-radius);
+  border-top-right-radius: var(--qb-border-radius);
+  /* No border-bottom on header - admin uses borderTop on rows instead */
+}
+
+/* Grid-based row styling to match admin exactly */
+.quantity-breaks-row {
+  background-color: var(--qb-table-bg-color);
+  color: var(--qb-table-text-color);
+  /* Use borderTop like admin, not borderBottom */
+  border-top: var(--qb-border-width) var(--qb-border-style) var(--qb-border-color);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* First row should not have top border */
+.quantity-breaks-row:first-of-type {
+  border-top: none;
+}
+
+.quantity-breaks-row:hover,
+.qb-hoverable-row:hover {
+  background-color: var(--qb-table-hover-bg-color);
+  color: var(--qb-table-hover-text-color);
+}
+
+.quantity-breaks-row:hover *,
+.qb-hoverable-row:hover * {
+  color: var(--qb-table-hover-text-color) !important;
+}
+
+.quantity-breaks-row:last-child {
+  border-bottom-left-radius: var(--qb-border-radius);
+  border-bottom-right-radius: var(--qb-border-radius);
+}
+
+/* Cell styling with proper borders and padding to match admin exactly */
+.quantity-breaks-cell {
+  color: inherit;
+  font-size: 14px;
+  line-height: 1.4;
+  display: flex;
+  align-items: center;
+  /* Remove hardcoded justify-content: center - let individual cells control alignment */
+  text-align: center;
+}
+
+.quantity-breaks-cell-header {
+  font-size: var(--qb-header-text-size);
+  color: var(--qb-header-text-color);
+  text-align: var(--qb-header-text-align);
+  padding: 12px 16px; /* Match admin header padding exactly */
+  font-weight: 500; /* Match admin font-weight: "medium" */
+  width: 100%;
+}
+
+/* Header text alignment classes */
+.qb-header-align-left .quantity-breaks-cell-header {
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.qb-header-align-center .quantity-breaks-cell-header {
+  justify-content: center;
+  text-align: center;
+}
+
+.qb-header-align-right .quantity-breaks-cell-header {
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.quantity-breaks-cell-content {
+  color: var(--qb-table-text-color);
+  padding: 14px 9px; /* Match admin row padding exactly */
+  /* No font-weight specified - use default like admin */
+  justify-content: center; /* Content cells always center-aligned like admin */
+  width: 100%;
+}
+
+/* Cell borders to match admin table exactly */
+.qb-cell-with-border {
+  border-right: var(--qb-border-width) var(--qb-border-style) var(--qb-border-color);
+}
+
+.qb-cell-with-border:last-child,
+.qb-cell-last {
+  border-right: none;
+}
+
+/* Remove old flexbox-based cell sizing */
+.quantity-range-cell,
+.unit-price-cell,
+.discount-cell,
+.discounted-price-cell {
+  /* Remove fixed widths - let grid handle sizing */
+}
+
+/* Table style variations - updated for grid layout */
+.qb-table-style-full-range-discount-prices .unit-price-cell,
+.qb-table-style-from-discount-prices .unit-price-cell,
+.qb-table-style-from-discounts-discounted-prices .unit-price-cell,
+.qb-table-style-full-range-discounts-discount-prices .unit-price-cell {
+  /* Show unit price column */
+  display: flex;
+}
+
+.qb-table-style-full-range-discounts .unit-price-cell,
+.qb-table-style-from-discounts .unit-price-cell {
+  /* Hide unit price column */
+  display: none;
+}
+
+.qb-table-style-full-range-discount-prices .discount-cell,
+.qb-table-style-from-discount-prices .discount-cell {
+  /* Hide discount column */
+  display: none;
+}
+
+.qb-table-style-full-range-discounts .discount-cell,
+.qb-table-style-from-discounts .discount-cell,
+.qb-table-style-from-discounts-discounted-prices .discount-cell,
+.qb-table-style-full-range-discounts-discount-prices .discount-cell {
+  /* Show discount column */
+  display: flex;
+}
+
+/* "Save X%" badge below unit price: hidden on desktop/phone; shown on iPad only */
+.qb-save-badge {
+  display: none;
+}
+
+/* Add to Cart column - quantity input + icon button (templates with cart) */
+.add-to-cart-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.qb-add-to-cart-cell-inner {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Quantity input: no +/- buttons, tier range validated; aligned with cart icon */
+.qb-quantity-input {
+  width: 3.5rem;
+  min-width: 3rem;
+  height: 36px;
+  padding: 0 8px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--qb-table-text-color);
+  background-color: var(--qb-table-bg-color);
+  border: 1px solid var(--qb-border-color);
+  border-radius: 4px;
+  text-align: center;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.qb-quantity-input::-webkit-outer-spin-button,
+.qb-quantity-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.qb-quantity-input:focus {
+  outline: 2px solid rgba(0, 0, 0, 0.2);
+  outline-offset: 2px;
+}
+
+/* Shopify-standard cart icon (20×20, stroke 1.5) + button aligned with input */
+.qb-add-to-cart-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  border-radius: 4px;
+  flex-shrink: 0;
+  transition: opacity 0.2s ease, background-color 0.2s ease;
+}
+
+.qb-add-to-cart-button:hover:not(:disabled) {
+  opacity: 0.85;
+  background-color: rgba(0, 0, 0, 0.06);
+}
+
+.qb-add-to-cart-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.qb-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Border style variations */
+.qb-border-none .quantity-breaks-table {
+  border: none;
+}
+
+.qb-border-none .quantity-breaks-row {
+  border-top: none;
+}
+
+.qb-border-none .qb-cell-with-border {
+  border-right: none;
+}
+
+/* Responsive adjustments */
+@media (max-width: 640px) {
+  .quantity-breaks-cell {
+    font-size: 14px;
+    line-height: 1.3;
+    padding: 10px 12px; /* Slightly smaller padding on mobile */
+  }
+  
+  .quantity-breaks-cell-header {
+    font-size: calc(var(--qb-header-text-size) * 0.875);
+    padding: 10px 6px;
+  }
+  
+  .quantity-breaks-cell-content {
+    padding: 12px 7px;
+  }
+  
+  .quantity-breaks-container {
+    --qb-border-radius: 4px;
+  }
+}
+
+@media (min-width: 750px) and (max-width: 1100px) {
+  .quantity-breaks-container.qb-table-cols-4 .quantity-breaks-header,
+  .quantity-breaks-container.qb-table-cols-4 .quantity-breaks-row {
+    grid-template-columns: repeat(3, 1fr) !important;
+  }
+
+  .quantity-breaks-container.qb-table-cols-4 .discount-cell {
+    display: none !important;
+  }
+
+  .quantity-breaks-container.qb-table-cols-4 .unit-price-cell {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .quantity-breaks-container.qb-table-cols-4 .qb-save-badge {
+    display: inline-block;
+    margin-top: 2px;
+    padding: 3px 8px;
+    font-size: 0.8em;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #0f766e;
+    background-color: #ccfbf1;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+}
+
+/* Mobile < 440px: match iPad layout for 4-column tables */
+@media (max-width: 440px) {
+  .quantity-breaks-container.qb-table-cols-4 .quantity-breaks-header,
+  .quantity-breaks-container.qb-table-cols-4 .quantity-breaks-row {
+    grid-template-columns: repeat(3, 1fr) !important;
+  }
+
+  .quantity-breaks-container.qb-table-cols-4 .discount-cell {
+    display: none !important;
+  }
+
+  .quantity-breaks-container.qb-table-cols-4 .unit-price-cell {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .quantity-breaks-container.qb-table-cols-4 .qb-save-badge {
+    display: inline-block;
+    margin-top: 2px;
+    padding: 3px 8px;
+    font-size: 0.8em;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #0f766e;
+    background-color: #ccfbf1;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+}
+
+/* High contrast mode support */
+@media (prefers-contrast: high) {
+  .quantity-breaks-table {
+    border-width: 2px;
+  }
+  
+  .quantity-breaks-row {
+    border-top-width: 2px;
+  }
+  
+  .qb-cell-with-border {
+    border-right-width: 2px;
+  }
+}
+
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+  .quantity-breaks-row {
+    transition: none;
+  }
+}
+
+/* Dark mode support (if needed) */
+@media (prefers-color-scheme: dark) {
+  .quantity-breaks-container:not([data-theme]) {
+    --qb-table-bg-color: #1f2937;
+    --qb-table-text-color: #f9fafb;
+    --qb-table-hover-bg-color: #374151;
+    --qb-border-color: #4b5563;
+  }
+}
+
+/* Focus styles for accessibility */
+.quantity-breaks-table:focus-within {
+  outline: 2px solid #3b82f6;
+  outline-offset: 2px;
+}
+
+/* Loading state styles */
+.quantity-breaks-loading {
+  @apply qb-animate-pulse;
+}
+
+.quantity-breaks-loading .quantity-breaks-cell {
+  background-color: #e5e7eb;
+  border-radius: 4px;
+  height: 1.25rem;
+}
+
+/* Error state styles */
+.quantity-breaks-error {
+  @apply qb-p-4 qb-text-center;
+  color: #dc2626;
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: var(--qb-border-radius);
+}
+
+/* Empty state styles */
+.quantity-breaks-empty {
+  @apply qb-p-4 qb-text-center;
+  color: #6b7280;
+  background-color: var(--qb-table-bg-color);
+  border-radius: var(--qb-border-radius);
+}
+
+/* Additional utility classes for grid layout */
+.qb-grid {
+  display: grid;
+}
+
+.qb-items-center {
+  align-items: center;
+}
+
+.qb-w-full {
+  width: 100%;
+}
+
+.qb-overflow-hidden {
+  overflow: hidden;
+}
+
+/* Removed unused font-weight utilities - using inline styles to match admin exactly */
+
+.qb-text-center {
+  text-align: center;
+}
+
+.qb-p-4 {
+  padding: 1rem;
+}
+
+.qb-animate-pulse {
+  animation: qb-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes qb-pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.qb-animate-spin {
+  animation: qb-spin 1s linear infinite;
+}
+
+@keyframes qb-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}

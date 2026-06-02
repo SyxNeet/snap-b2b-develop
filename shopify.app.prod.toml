@@ -1,0 +1,50 @@
+# Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
+
+client_id = "cf25bac38cd50e0c0f4a299afc05d27d"
+application_url = "https://snapb2b.feeniks.io"
+embedded = true
+name = "Snap B2B"
+handle = "snap-b2b-wholesale-pricing"
+
+[build]
+
+[webhooks]
+api_version = "2025-01"
+
+[[webhooks.subscriptions]]
+topics = [
+  "app/uninstalled",
+  "orders/create",
+  "shop/update",
+  "app_subscriptions/update",
+  "orders/paid",
+  "orders/cancelled",
+  "orders/fulfilled",
+  "discounts/delete",
+  "customers/create",
+]
+compliance_topics = [
+  "customers/redact",
+  "customers/data_request",
+  "shop/redact",
+]
+uri = "/webhooks"
+
+[access_scopes]
+# Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
+scopes = "read_locales,read_content,read_customers,read_markets,read_orders,read_products,read_themes,unauthenticated_read_customers,unauthenticated_read_product_inventory,unauthenticated_read_product_listings,unauthenticated_write_customers,write_cart_transforms,write_content,write_customers,write_draft_orders,write_discounts,write_orders,write_themes,write_payment_terms"
+
+[auth]
+redirect_urls = [
+  "https://snapb2b.feeniks.io/auth/callback",
+  "https://snapb2b.feeniks.io/auth/shopify/callback",
+  "https://snapb2b.feeniks.io/api/auth/callback",
+]
+
+[app_proxy]
+url = "https://snapb2b.feeniks.io/api/proxy"
+subpath = "snap-b2b"
+prefix = "apps"
+
+[pos]
+embedded = false

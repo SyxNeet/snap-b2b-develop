@@ -1,0 +1,203 @@
+<style>
+  [snap-b2b-product-price],
+  [snap-b2b-custom-price],
+  [snap-b2b-hide-element] {
+    &:not(.snap-b2b-processed) {
+      display: none !important;
+    }
+  }
+</style>
+<!-- NetTerm Terminal Block -->
+
+{% if template == 'cart' %}
+  <div id="netterm-container" class="netterm-scope">
+    <!-- NetTerm content will be rendered here -->
+  </div>
+
+  <script>
+    // NetTerm Container Setup
+    document.addEventListener('DOMContentLoaded', function () {
+      const nettermContainer = document.getElementById('netterm-container');
+      if (!nettermContainer) {
+        return;
+      }
+      nettermContainer.style.display = 'block';
+      nettermContainer.style.marginTop = '8px';
+
+      // Try to find cart buttons area and insert NetTerm before it
+      const cartButtons = document.querySelectorAll('button[name="checkout"]');
+
+      const visibleCartButtons = Array.from(cartButtons).filter((btn) => {
+        const style = window.getComputedStyle(btn);
+        return (
+          style.display !== 'none' &&
+          style.visibility !== 'hidden' &&
+          style.opacity !== '0' &&
+          btn.offsetWidth > 0 &&
+          btn.offsetHeight > 0
+        );
+      });
+
+      if (visibleCartButtons.length > 0) {
+        visibleCartButtons[0].parentNode.style.display = 'flex';
+        visibleCartButtons[0].parentNode.style.flexDirection = 'column';
+        visibleCartButtons[0].parentNode.style.marginBottom = '8px';
+        visibleCartButtons[0].parentNode.appendChild(nettermContainer);
+      }
+    });
+  </script>
+
+  <link rel="stylesheet" href="{{ 'netterm.css' | asset_url }}">
+  <link rel="stylesheet" href="{{ 'cart-tax-exemption.css' | asset_url }}">
+
+  <script
+    defer
+    type="module"
+    src="{{ 'netterm.js' | asset_url }}"
+  ></script>
+  <script
+    defer
+    type="module"
+    src="{{ 'cart-tax-exemption.js' | asset_url }}"
+  ></script>
+{% endif %}
+
+<script
+  id="snap-b2b-main-script"
+>
+  window.isSnapB2bEnabled = true;
+
+  {% assign tax_display_setting_val = nil %}
+  {% if app.metafields.setting['setting-tax-display'] %}{% assign tax_display_setting_val = app.metafields.setting['setting-tax-display'].value %}{% endif %}
+  {% assign tax_rate_setting_val = nil %}
+  {% if app.metafields.setting['setting-tax-rate'] %}{% assign tax_rate_setting_val = app.metafields.setting['setting-tax-rate'].value %}{% endif %}
+  // Expose tax display/tax rate so Quick Order Form and others can read vatRatePercent (e.g. for tax-exempt discount)
+  window.taxDisplaySetting = {
+    taxSetting: {{ tax_display_setting_val | json }},
+    taxRate: {{ tax_rate_setting_val | json }},
+    shop: {{ shop.url | json }},
+    customer: {% if customer %}{ tags: {{ customer.tags | json }}, id: {{ customer.id }} }{% else %}null{% endif %},
+  };
+
+  // global liquid data
+  var sb2bGlData = {
+    {% if customer %}
+      // Inject customer data if a customer is logged in
+      customer: {
+        tags: {{ customer.tags | json }}, // Customer tags as JSON
+        id: {{ customer.id }}, // Customer ID
+        email: {{ customer.email | json }}, // Customer email
+        name: {{ customer.name | json }}, // Customer name
+      },
+    {% endif %}
+    // Localization details for market and country
+    localization: {
+      market: {
+        id: {{ localization.market.id }}, // Market ID
+        handle: {{ localization.market.handle | json }} // Market handle
+      },
+      country: { iso_code: {{ localization.country.iso_code | json }} } // Country ISO code
+    },
+    // Shop-specific details
+    shop: {
+      money_format: {{ shop.money_format | json }}, // Money format
+      money_with_currency_format: {{ shop.money_with_currency_format | json }}, // Money format with currency
+      permanent_domain: {{ shop.permanent_domain | json }} // Permanent domain
+    },
+    // Page type
+    request: {
+      design_mode: {{ request.design_mode |  json }},
+      page_type: {{ request.page_type |  json }}
+    },
+    // Global settings (injected as JSON)
+    settings: {{ settings | json }},
+    // Storefront access token
+    storefront_access_token: {{ app.metafields.setting['storefrontAccessToken'].value | json }},
+    pricing_settings: {{ app.metafields.setting['setting-b2b-pricing'].value | json }} || [],
+    _pricingChunks: [
+      {{ app.metafields.setting['setting-b2b-pricing-chunk-0'].value | json }},
+      {{ app.metafields.setting['setting-b2b-pricing-chunk-1'].value | json }},
+      {{ app.metafields.setting['setting-b2b-pricing-chunk-2'].value | json }},
+      {{ app.metafields.setting['setting-b2b-pricing-chunk-3'].value | json }},
+      {{ app.metafields.setting['setting-b2b-pricing-chunk-4'].value | json }},
+      {{ app.metafields.setting['setting-b2b-pricing-chunk-5'].value | json }}
+    ].filter(Boolean),
+    hide_price_setting: {{ app.metafields.setting['setting-hide-price'].value | json }},
+    enableCopyright: {{ app.metafields.setting.enableCopyright.value | json }} ?? true,
+    customSetting: {{ app.metafields.setting['custom-setting'].value | json }} ?? {},
+    unitPriceSettings: {{ app.metafields.setting['unit-price'].value | json }} ?? [],
+    shippingRules: {{ app.metafields.setting['shipping-rules'].value | json }} ?? [],
+    netTermSettings: {{ app.metafields.setting['setting-net-term'].value | json }} ?? [],
+    currentProduct: {% if product %}{{ product | json }}{% else %}null{% endif %},
+    // Translation settings - load all registration form translations and general B2B translations
+    translationData: {
+      {%- assign formIds = shop.metafields.b2b_setting.registration_form_ids.value -%}
+      {%- assign hasPreviousData = false -%}
+      {%- if formIds -%}
+        {%- for formId in formIds -%}
+          {%- assign translationKey = formId | append: '_registration_form' -%}
+          {%- capture metafield_key %}{{ translationKey }}{% endcapture -%}
+          {%- if shop.metafields.b2b_setting[metafield_key] -%}
+            {%- if hasPreviousData %},{% endif -%}
+            '{{ translationKey }}': {{ shop.metafields.b2b_setting[metafield_key].value | json }}
+            {%- assign hasPreviousData = true -%}
+          {%- endif -%}
+        {%- endfor -%}
+      {%- endif -%}
+      {%- assign netTermIds = shop.metafields.b2b_setting.net_term_ids.value -%}
+      {%- if netTermIds -%}
+        {%- for netTermId in netTermIds -%}
+          {%- assign translationKey = netTermId | append: '_net_term' -%}
+          {%- capture metafield_key %}{{ translationKey }}{% endcapture -%}
+          {%- if shop.metafields.b2b_setting[metafield_key] -%}
+            {%- if hasPreviousData %},{% endif -%}
+            '{{ translationKey }}': {{ shop.metafields.b2b_setting[metafield_key].value | json }}
+            {%- assign hasPreviousData = true -%}
+          {%- endif -%}
+        {%- endfor -%}
+      {%- endif -%}
+      {%- if shop.metafields.b2b_setting.b2b_translation_general -%}
+        {%- if hasPreviousData %},{% endif -%}
+        "b2b_general_translations": {{ shop.metafields.b2b_setting.b2b_translation_general.value | json }}
+      {%- endif -%}
+    },
+    currentLanguage: '{{ request.locale.iso_code }}',
+    isPrimaryLanguage: {{ request.locale.primary }},
+    orderLimits: {{ app.metafields.setting['order-limit'].value | json }} ?? [],
+    taxExemptSettings: {{ app.metafields.setting['setting-tax-exempt'].value | json }} ?? [],
+    taxExemptFormStyles: {{ app.metafields.setting['setting-tax-exempt-form'].value | json }} ?? null,
+  };
+  // Resolve chunked pricing settings if the value was split across multiple metafields
+  (function() {
+    var m = sb2bGlData.pricing_settings;
+    if (m && typeof m === 'object' && !Array.isArray(m) && m.__chunked) {
+      try { sb2bGlData.pricing_settings = JSON.parse(sb2bGlData._pricingChunks.slice(0, m.totalChunks).join('')); }
+      catch(e) { console.error('[SnapB2B] Failed to parse chunked pricing settings', e); sb2bGlData.pricing_settings = []; }
+    }
+    delete sb2bGlData._pricingChunks;
+  })();
+  const snapB2BLogInfo =
+    "\n*~*App embed enabled*~*\n\n- Shopify wholesale pricing\n- Wholesale accounts\n- Quick order form\n- Easily manage B2B wholesale Shopify buyers\n- Fully customizable\n\n\nLearn more about us: https://wizzcommerce.io\n\n";
+  const snapB2BLogStyle =
+    "display:inline-block; font-size: 14px; padding: 5px 10px; background: linear-gradient(to right, #141B32, #006a7f); color:#FFFFFF; border-radius: 5px;";
+  console.group("%cSnapB2B: Powered by WizzCommerce Dev2", snapB2BLogStyle);
+  console.log(`%c${snapB2BLogInfo}`, "font-size: 13px;");
+  console.groupEnd();
+
+ (function(){"use strict";var U;const d="KGZ1bmN0aW9uKCl7InVzZSBzdHJpY3QiO2Z1bmN0aW9uIFQocixzLG4sYyl7dmFyIGUsUCx0O2lmKCFjKXJldHVybiByLnByaWNlO2lmKGMuYjJiUHJpY2luZ1R5cGU9PT0iUFJJQ0VfTElTVCIpe2NvbnN0IG89KHQ9KFA9KGU9Yy5iMmJQcmljaW5nU2V0dGluZy5maW5kKGw9PmwuaWQ9PT1uKSk9PW51bGw/dm9pZCAwOmUudmFyaWFudHMpPT1udWxsP3ZvaWQgMDpQLmZpbmQobD0+bC5pZD09PXIuaWQpKT09bnVsbD92b2lkIDA6dC5uZXdQcmljZTtyZXR1cm4gbz9NYXRoLm1pbihvKnMsci5wcmljZSk6ci5wcmljZX1pZihjLmIyYlByaWNpbmdUeXBlPT09IlBSSUNFX1JVTEUiKXtjb25zdHtiMmJQcmljaW5nU2V0dGluZzp7Zmlyc3Q6byxzZWNvbmQ6bCx0aGlyZDpmfX09YyxpPShvPT09IklOQ1JFQVNFIj8xOi0xKSoobD09PSJQRVJDRU5UQUdFIj8rci5wcmljZS8xMDA6cykqK2Y7cmV0dXJuIE1hdGgubWF4KHIucHJpY2UraSwwKX1yZXR1cm4gci5wcmljZX1mdW5jdGlvbiBFKHIscyxuKXt0cnl7Y29uc3QgYz1yLmZpbmQoZT0+e3ZhciBQO2lmKGUhPW51bGwmJmUuc2V0dGluZ0IyQlByaWNpbmdUeXBlJiYoZT09bnVsbD92b2lkIDA6ZS5zZXR0aW5nQjJCUHJpY2luZ1R5cGUpPT09IlFVQU5USVRZX0JSRUFLIilyZXR1cm4gSShlLG4pJiZ5KGUpO3tjb25zdHthcHBseVByb2R1Y3RUeXBlOnQsYXBwbHlQcm9kdWN0VmFsdWU6byxiMmJQcmljaW5nVHlwZTpsLGIyYlByaWNpbmdTZXR0aW5nOmZ9PWU7c3dpdGNoKGwpe2Nhc2UiUFJJQ0VfTElTVCI6cmV0dXJuIGY9PW51bGw/dm9pZCAwOmYuZmluZChpPT57dmFyIGQ7cmV0dXJuKGk9PW51bGw/dm9pZCAwOmkuaWQpPT09bi5pZCYmKChkPWk9PW51bGw/dm9pZCAwOmkudmFyaWFudHMpPT1udWxsP3ZvaWQgMDpkLmZpbmQoQz0+Qy5pZD09PXMpKX0pO2Nhc2UiUFJJQ0VfUlVMRSI6c3dpdGNoKHQpe2Nhc2UiQUxMX1BST0RVQ1RTIjpyZXR1cm4hMDtjYXNlIlNQRUNJRklDX1BST0RVQ1RTIjpyZXR1cm4gbz09bnVsbD92b2lkIDA6by5maW5kKGk9Pnt2YXIgZDtyZXR1cm4oaT09bnVsbD92b2lkIDA6aS5pZCk9PT1uLmlkJiYoKGQ9aT09bnVsbD92b2lkIDA6aS52YXJpYW50cyk9PW51bGw/dm9pZCAwOmQuZmluZChDPT5DLmlkPT09cykpfSk7Y2FzZSJTUEVDSUZJQ19DT0xMRUNUSU9OUyI6cmV0dXJuKFA9bj09bnVsbD92b2lkIDA6bi5jb2xsZWN0aW9ucyk9PW51bGw/dm9pZCAwOlAuZmluZChpPT5vLmZpbmQoZD0+ZC5pZD09PWkpKX19cmV0dXJuITF9fSk7cmV0dXJuKGM9PW51bGw/dm9pZCAwOmMubGVuZ3RoKTwxP251bGw6Y31jYXRjaHtyZXR1cm4gbnVsbH19Y29uc3QgeT1yPT4hMCxJPShyLHMpPT57aWYoci5hcHBseVByb2R1Y3RUeXBlPT09IkFMTF9QUk9EVUNUUyIpe2lmKCEociE9bnVsbCYmci5pc0V4Y2x1ZGVQcm9kdWN0cykpcmV0dXJuITA7Y29uc3Qgbj1yPT1udWxsP3ZvaWQgMDpyLmV4Y2x1ZGVQcm9kdWN0T3B0aW9uLGM9ci5leGNsdWRlUHJvZHVjdHNWYWx1ZTtpZihuPT0iU1BFQ0lGSUNfUFJPRFVDVFMiKXJldHVybiEoYyE9bnVsbCYmYy5zb21lKGU9PmUuaWQ9PXMuaWQpKTtpZihuPT0iU1BFQ0lGSUNfQ09MTEVDVElPTlMiKXJldHVybiEoYyE9bnVsbCYmYy5zb21lKCh7aWQ6ZX0pPT5zLmNvbGxlY3Rpb25zLnNvbWUoUD0+UC5pbmNsdWRlcyhlKSkpKX1yZXR1cm4gci5hcHBseVByb2R1Y3RUeXBlPT09IlNQRUNJRklDX1BST0RVQ1RTIj9yLmFwcGx5UHJvZHVjdFZhbHVlLnNvbWUobj0+bi5pZD09PXMuaWQpOnIuYXBwbHlQcm9kdWN0VHlwZT09PSJTUEVDSUZJQ19DT0xMRUNUSU9OUyI/cy5jb2xsZWN0aW9ucy5zb21lKG49PnIuYXBwbHlQcm9kdWN0VmFsdWUuc29tZShjPT5uPT09Yy5pZCkpOiExfTtmdW5jdGlvbiBiKHtoaWRlUHJpY2VTZXR0aW5nOnIscHJvZHVjdDpzfSl7aWYoIXIpcmV0dXJuITE7Y29uc3R7dHlwZTpuLHZhbHVlOmN9PXIuaGlkZVByaWNlT25Qcm9kdWN0O3RyeXtzd2l0Y2gobil7Y2FzZSJhbGxfcHJvZHVjdHMiOnJldHVybiEwO2Nhc2Uic3BlY2lmaWNfcHJvZHVjdHMiOnJldHVybiBjLnNvbWUoKHtpZDplfSk9PmU9PT1zLmlkKTtjYXNlInNwZWNpZmljX2NvbGxlY3Rpb25zIjpyZXR1cm4gcy5jb2xsZWN0aW9ucy5zb21lKGU9PmMuZmluZChQPT5QLmlkPT09ZSkpfX1jYXRjaChlKXtyZXR1cm4gY29uc29sZS5lcnJvcigiRXJyb3IgaW4gaXNIaWRkZW5Qcm9kdWN0IGZ1bmN0aW9uIixlKSwhMX19c2VsZi5vbm1lc3NhZ2U9ZnVuY3Rpb24ocil7Y29uc3R7cHJpY2luZ1NldHRpbmdzOnMsY3VycmVuY3lSYXRlOm4scHJvZHVjdHM6YyxoaWRlUHJpY2VTZXR0aW5nOmUsY3VzdG9tZXJUYWdzOlB9PXIuZGF0YSx0PWMubWFwKG89Pntjb25zdCBsPWIoe2hpZGVQcmljZVNldHRpbmc6ZSxwcm9kdWN0Om99KSxmPW8udmFyaWFudHMubWFwKHU9Pntjb25zdCBhPUUocyx1LmlkLG8pO2lmKGEmJihhIT1udWxsJiZhLnNldHRpbmdCMkJQcmljaW5nVHlwZSkmJihhPT1udWxsP3ZvaWQgMDphLnNldHRpbmdCMkJQcmljaW5nVHlwZSk9PT0iUVVBTlRJVFlfQlJFQUsiKXJldHVybnsuLi51LGlzQjJiVmFyaWFudDohMSxpc1F1YW50aXR5QnJlYWtWYXJpYW50OiEwLHF1YW50aXR5QnJlYWtTZXR0aW5nOntpZDphLmlkLG5hbWU6YS5uYW1lLG1lc3NhZ2U6YS5tZXNzYWdlLGRpc2NvdW50UmFuZ2VzOmEuZGlzY291bnRSYW5nZXN9LHByaWNlOnUucHJpY2Usc291cmNlOiJxdWFudGl0eSBicmVhayJ9O2NvbnN0e3ByaWNlRGlzcGxheVR5cGU6UixiMmJQcmljaW5nU2V0dGluZzpwLGIyYlByaWNpbmdUeXBlOkIsaWQ6X309YXx8e307cmV0dXJuey4uLnUsLi4uYT97aXNCMmJWYXJpYW50OiEwLHByaWNpbmdTZXR0aW5nOntpZDpfLHByaWNlRGlzcGxheVR5cGU6UiwuLi5CPT09IlBSSUNFX1JVTEUiJiYocD09bnVsbD92b2lkIDA6cC5zZWNvbmQpPT09IlBFUkNFTlRBR0UiP3tkaXNjb3VudFBlcmNlbnRhZ2U6K3AudGhpcmR9Ont9fSxwcmljZTorVCh1LG4sby5pZCxhKS50b0ZpeGVkKDIpLG9yaWdpbmFsUHJpY2U6dS5wcmljZSxzb3VyY2U6ImIyYiJ9Ontpc0IyYlZhcmlhbnQ6ITF9fX0pLGk9Zi5tYXAodT0+dS5wcmljZSksZD1NYXRoLm1pbiguLi5pKSxDPU1hdGgubWF4KC4uLmkpO3JldHVybnsuLi5vLHZhcmlhbnRzOmYscHJpY2U6ZCxtaW5QcmljZTpkLG1heFByaWNlOkMscHJpY2VWYXJpZXM6ZCE9PUMsaXNIaWRkZW46bCxjaGVjazoibMOibGFsYWxsYSIsaXNCMmJQcm9kdWN0OmYuc29tZSh1PT51LmlzQjJiVmFyaWFudCksbWluUHJpY2VWYXJpYW50SWQ6Zi5maW5kKHU9PnUucHJpY2U9PT1kKS5pZH19KTtzZWxmLnBvc3RNZXNzYWdlKHQpfX0pKCk7Cg==",a=l=>Uint8Array.from(atob(l),m=>m.charCodeAt(0)),p=typeof self<"u"&&self.Blob&&new Blob([a(d)],{type:"text/javascript;charset=utf-8"});function n(l){let m;try{if(m=p&&(self.URL||self.webkitURL).createObjectURL(p),!m)throw"";const c=new Worker(m,{name:l==null?void 0:l.name});return c.addEventListener("error",()=>{(self.URL||self.webkitURL).revokeObjectURL(m)}),c}catch{return new Worker("data:text/javascript;base64,"+d,{name:l==null?void 0:l.name})}finally{m&&(self.URL||self.webkitURL).revokeObjectURL(m)}}const{Shopify:Z}=window,i=(U=Z==null?void 0:Z.currency)!=null&&U.rate&&+Z.currency.rate||1;function Y(l,m,c,V){return new Promise((X,t)=>{const W=new n;let u=!1;W.postMessage({products:l,pricingSettings:c,currencyRate:i,hidePriceSetting:m,customerTags:V}),W.onmessage=function(b){e(b.data)},W.onerror=function(b){console.error(b),e([])};function e(b){u||(u=!0,W.terminate(),clearTimeout(y),X(b))}const y=setTimeout(()=>{e([])},2e3)})}window.sb2bHelper={convertB2bProducts:Y}})();
+</script>
+
+<!-- Render essential Liquid components -->
+{% render 'registration-form' %}
+{% render 'quick-order-form' %}
+{% render 'price-edit' %}
+{% render 'tax-display' %}
+{% render 'order-limit-modal' %}
+
+{% schema %}
+{
+  "name": "SnapB2B",
+  "target": "body",
+  "settings": []
+}
+{% endschema %}

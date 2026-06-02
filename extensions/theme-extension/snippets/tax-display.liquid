@@ -1,0 +1,14 @@
+{% assign tax_display_setting = app.metafields.setting.setting-tax-display.value   %}
+{% assign tax_rate_setting = app.metafields.setting.setting-tax-rate.value   %}
+
+{% if tax_display_setting  %}
+    <script>
+       window.taxDisplaySetting = {
+        taxSetting:   {{ tax_display_setting | json }},
+        taxRate : {{ tax_rate_setting | json }},
+        shop : {{ shop.url | json }},
+        customer :  {% if customer %} {tags: {{customer.tags | json}}, id: {{customer.id}} }  {% else %} null {% endif %},
+      } 
+   </script>
+    <script src="{{'tax-display.js' | asset_url}} " defer></script>
+{%endif%}
